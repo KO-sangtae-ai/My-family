@@ -164,6 +164,10 @@
             <span id="familyCountBadge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600">0 / 10명</span>
           </div>
           <div class="flex items-center gap-1">
+            <button id="refreshFamilyBtn" type="button" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 transition" title="가족 위치 새로고침">
+              <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+              갱신
+            </button>
             <button id="openAdminBtn" type="button" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 transition">
               <i data-lucide="lock" class="w-3 h-3"></i>
               관리
@@ -185,10 +189,16 @@
           <i data-lucide="home" class="w-4 h-4"></i>
           초화면으로
         </button>
-        <button id="switchToCctvBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-bold border border-sky-200 transition">
-          <i data-lucide="cctv" class="w-4 h-4"></i>
-          CCTV 목록 보기
-        </button>
+        <div class="flex items-center gap-1.5">
+          <button id="refreshFamilyMapBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold border border-slate-200 shadow-sm transition">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            위치 갱신
+          </button>
+          <button id="switchToCctvBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-bold border border-sky-200 transition">
+            <i data-lucide="cctv" class="w-4 h-4"></i>
+            CCTV 목록 보기
+          </button>
+        </div>
       </div>
 
       <!-- Layer & Radius Strip -->
@@ -227,9 +237,16 @@
           <span id="queryPointLabel" class="truncate">지도의 원하는 지역을 터치하면 그 위치의 CCTV를 조회할 수 있어요.</span>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
+          <button id="saveFavBtn" type="button" class="hidden px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-semibold transition">★ 즐겨찾기</button>
           <button id="queryHereBtn" type="button" class="hidden px-2.5 py-1 rounded-lg bg-violet-600 hover:bg-violet-700 text-white font-semibold transition">이 지역 CCTV 조회</button>
           <button id="clearQueryPointBtn" type="button" class="hidden px-2.5 py-1 rounded-lg bg-white hover:bg-violet-100 text-violet-700 border border-violet-300 font-semibold transition">가족 기준으로</button>
         </div>
+      </div>
+
+      <!-- Saved Favorites Strip -->
+      <div class="bg-white rounded-2xl border border-slate-200 px-3 py-2 shadow-sm flex flex-wrap items-center gap-1.5 text-xs">
+        <span class="inline-flex items-center gap-1 font-bold text-slate-600 mr-1"><i data-lucide="star" class="w-3.5 h-3.5 text-amber-500"></i>즐겨찾기</span>
+        <div id="favListMap" class="flex flex-wrap items-center gap-1.5"></div>
       </div>
 
       <!-- Map Box -->
@@ -321,6 +338,10 @@
           </a>
         </div>
 
+        <div class="flex flex-wrap items-center gap-1.5 text-xs pt-1">
+          <span class="inline-flex items-center gap-1 font-bold text-slate-600 mr-1"><i data-lucide="star" class="w-3.5 h-3.5 text-amber-500"></i>즐겨찾기</span>
+          <div id="favListCctv" class="flex flex-wrap items-center gap-1.5"></div>
+        </div>
         <div id="nearbyCctvList" class="space-y-2 max-h-[60vh] overflow-y-auto scrollbar-thin pr-1"></div>
       </div>
     </section>
@@ -510,6 +531,25 @@
     </div>
   </div>
 
+  <!-- Save Favorite Modal -->
+  <div id="favModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-sm font-bold text-slate-900">즐겨찾는 장소 저장</h3>
+        <button id="closeFavModalBtn" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="favForm" class="p-4 space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">장소 이름</label>
+          <input id="inputFavName" type="text" maxlength="12" required placeholder="예: 집, 회사, 학교" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold transition">저장하기</button>
+      </form>
+    </div>
+  </div>
+
   <!-- Toast -->
   <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-full bg-slate-900 text-white text-xs font-semibold shadow-lg"></div>
 
@@ -531,6 +571,8 @@
     const STORAGE_CFG = 'family_map_v2_cfg';
     const STORAGE_ME = 'family_map_v2_me';
     const STORAGE_CONSENT = 'family_map_v2_consent';
+    const STORAGE_FAVS = 'family_map_v2_favs';
+    const STALE_MS = 15 * 60 * 1000;
 
     const DEMO_CENTER = { lat: 37.549170, lng: 126.913610 };
 
@@ -616,6 +658,7 @@
       hlsInstance: null,
       currentModalCctv: null,
       customQueryPoint: null, // { lat, lng }
+      favorites: safeGet(STORAGE_FAVS, []),
       adminUnlocked: false,
       consented: Boolean(safeGet(STORAGE_CONSENT, false))
     };
@@ -973,6 +1016,7 @@
       updateToggleStyles();
       renderMapLayers();
       renderFamilyList();
+      renderFavorites();
       renderNearbyCctvList();
       if (window.lucide) lucide.createIcons();
     }
@@ -1186,17 +1230,23 @@
       }
       container.innerHTML = state.members.map(m => {
         const p = getPos(m);
+        const lastTs = m.updatedAt || p.ts || 0;
+        const isStale = lastTs > 0 && (Date.now() - lastTs) >= STALE_MS;
         const isSel = m.id === state.selectedMemberId;
+        const pinBg = isStale ? '#94a3b8' : m.color;
         return `
-          <button type="button" data-member-id="${m.id}" class="member-card w-full text-left flex items-center justify-between gap-2 p-2.5 rounded-xl border transition ${isSel ? 'border-blue-500 bg-blue-50/70' : 'border-slate-200 hover:bg-slate-50'}">
+          <button type="button" data-member-id="${m.id}" class="member-card w-full text-left flex items-center justify-between gap-2 p-2.5 rounded-xl border transition ${isSel ? 'border-blue-500 bg-blue-50/70' : isStale ? 'border-slate-200 bg-slate-50/80 hover:bg-slate-100' : 'border-slate-200 hover:bg-slate-50'}">
             <div class="flex items-center gap-2.5 min-w-0">
-              <div class="w-8 h-8 rounded-full text-white text-xs font-bold flex items-center justify-center shrink-0" style="background:${m.color}">${m.name.slice(0, 1)}</div>
+              <div class="w-8 h-8 rounded-full text-white text-xs font-bold flex items-center justify-center shrink-0" style="background:${pinBg}">${m.name.slice(0, 1)}</div>
               <div class="min-w-0">
-                <p class="text-xs font-bold text-slate-900 truncate">${m.name}</p>
+                <p class="text-xs font-bold ${isStale ? 'text-slate-500' : 'text-slate-900'} truncate">${m.name}</p>
                 <p class="text-[11px] text-slate-500 truncate">${p.area || 'GPS 위치'} · ${m.device || ''}</p>
               </div>
             </div>
-            <span class="text-[10px] font-semibold text-slate-500 shrink-0">${formatRelTime(m.updatedAt || p.ts)}</span>
+            <div class="text-right shrink-0">
+              <span class="block text-[10px] font-semibold ${isStale ? 'text-amber-700' : 'text-emerald-700'}">${isStale ? '예전 위치' : '실시간'}</span>
+              <span class="block text-[10px] text-slate-400">${formatRelTime(lastTs)}</span>
+            </div>
           </button>
         `;
       }).join('');
@@ -1274,7 +1324,11 @@
       document.getElementById('cctvModalDistance').textContent = formatDist(dist);
       document.getElementById('cctvModalAgency').textContent = cctv.agency;
       document.getElementById('cctvModalNote').textContent = cctv.note;
-      document.getElementById('cctvExternalLink').href = cctv.streamUrl || cctv.pageUrl || 'https://www.utic.go.kr/map/map.do';
+      const extBtn = document.getElementById('cctvExternalLink');
+      extBtn.href = cctv.streamUrl || cctv.pageUrl || 'https://www.utic.go.kr/map/map.do';
+      extBtn.innerHTML = cctv.streamUrl
+        ? '<i data-lucide="external-link" class="w-3.5 h-3.5"></i> 영상 새 탭에서 열기'
+        : '<i data-lucide="external-link" class="w-3.5 h-3.5"></i> 공식 지도에서 보기';
 
       const video = document.getElementById('cctvVideo');
       const placeholder = document.getElementById('cctvPlaceholder');
@@ -1283,7 +1337,14 @@
       const liveLabel = document.getElementById('cctvLiveLabel');
       const liveDot = document.getElementById('cctvLiveDot');
 
-      if (isRoad && cctv.streamUrl) {
+      if (isRoad && cctv.streamUrl && location.protocol === 'https:' && cctv.streamUrl.startsWith('http://')) {
+        badge.className = 'inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 mb-1';
+        badge.textContent = '보안(http) 영상 · 새 탭 재생';
+        liveLabel.textContent = '새 탭 재생 권장';
+        liveDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        placeholder.classList.remove('hidden');
+        placeholderText.textContent = '이 공공 CCTV는 http 주소로 제공되어 보안상 창 안 재생이 차단될 수 있어요. 아래 파란 [영상 새 탭에서 열기] 버튼을 누르면 바로 볼 수 있습니다.';
+      } else if (isRoad && cctv.streamUrl) {
         badge.className = 'inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 mb-1';
         badge.textContent = '공공 도로 CCTV · 실시간 영상';
         liveLabel.textContent = '실시간 재생 중';
@@ -1299,7 +1360,7 @@
           state.hlsInstance.on(window.Hls.Events.ERROR, () => {
             stopStream();
             placeholder.classList.remove('hidden');
-            placeholderText.textContent = '영상 스트림이 일시적으로 응답하지 않아요. 아래 공식 지도 버튼을 이용해 주세요.';
+            placeholderText.textContent = '브라우저 보안(http) 또는 서버 지연으로 창 안 재생이 제한됐어요. 아래 파란 [영상 새 탭에서 열기] 버튼을 눌러 바로 보세요.';
             liveLabel.textContent = '연결 지연';
             liveDot.className = 'w-2 h-2 rounded-full bg-amber-400';
           });
@@ -1579,6 +1640,7 @@
     function setQueryPoint(lat, lng) {
       state.customQueryPoint = { lat, lng };
       document.getElementById('queryPointLabel').textContent = `선택 위치: ${lat.toFixed(4)}, ${lng.toFixed(4)} (반경 ${formatDist(state.radiusMeters)})`;
+      document.getElementById('saveFavBtn').classList.remove('hidden');
       document.getElementById('queryHereBtn').classList.remove('hidden');
       document.getElementById('clearQueryPointBtn').classList.remove('hidden');
       renderAll();
@@ -1591,11 +1653,87 @@
     document.getElementById('clearQueryPointBtn').addEventListener('click', () => {
       state.customQueryPoint = null;
       document.getElementById('queryPointLabel').textContent = '지도의 원하는 지역을 터치하면 그 위치의 CCTV를 조회할 수 있어요.';
+      document.getElementById('saveFavBtn').classList.add('hidden');
       document.getElementById('queryHereBtn').classList.add('hidden');
       document.getElementById('clearQueryPointBtn').classList.add('hidden');
       renderAll();
       showToast('가족 위치 기준으로 되돌렸어요.');
     });
+
+    function renderFavorites() {
+      const renderInto = (elId) => {
+        const box = document.getElementById(elId);
+        if (!box) return;
+        if (!state.favorites.length) {
+          box.innerHTML = '<span class="text-[11px] text-slate-400">지도를 터치한 뒤 [★ 즐겨찾기]로 저장해 보세요.</span>';
+          return;
+        }
+        box.innerHTML = state.favorites.map(f => `
+          <span class="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-900 font-semibold text-[11px]">
+            <button type="button" data-fav-id="${f.id}" class="fav-go-btn hover:underline">${f.name}</button>
+            <button type="button" data-fav-del="${f.id}" class="fav-del-btn text-amber-500 hover:text-rose-600 ml-0.5" title="삭제">×</button>
+          </span>
+        `).join('');
+        box.querySelectorAll('.fav-go-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const fav = state.favorites.find(x => x.id === btn.dataset.favId);
+            if (!fav) return;
+            setQueryPoint(fav.lat, fav.lng);
+            document.getElementById('queryPointLabel').textContent = `즐겨찾기: ${fav.name} (반경 ${formatDist(state.radiusMeters)})`;
+            centerOn(fav.lat, fav.lng, 13);
+            fetchRealCctvsAroundSelected();
+          });
+        });
+        box.querySelectorAll('.fav-del-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.favorites = state.favorites.filter(x => x.id !== btn.dataset.favDel);
+            safeSet(STORAGE_FAVS, state.favorites);
+            renderFavorites();
+            showToast('즐겨찾기를 삭제했어요.');
+          });
+        });
+      };
+      renderInto('favListMap');
+      renderInto('favListCctv');
+    }
+
+    document.getElementById('saveFavBtn').addEventListener('click', () => {
+      if (!state.customQueryPoint) return;
+      document.getElementById('inputFavName').value = '';
+      document.getElementById('favModal').classList.remove('hidden');
+    });
+    document.getElementById('closeFavModalBtn').addEventListener('click', () => {
+      document.getElementById('favModal').classList.add('hidden');
+    });
+    document.getElementById('favForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const name = document.getElementById('inputFavName').value.trim();
+      if (!name || !state.customQueryPoint) return;
+      state.favorites.push({
+        id: 'fav_' + Date.now(),
+        name,
+        lat: state.customQueryPoint.lat,
+        lng: state.customQueryPoint.lng
+      });
+      safeSet(STORAGE_FAVS, state.favorites);
+      document.getElementById('favModal').classList.add('hidden');
+      renderFavorites();
+      showToast(`'${name}' 장소를 즐겨찾기에 저장했어요.`);
+    });
+    document.getElementById('favModal').addEventListener('click', e => {
+      if (e.target.id === 'favModal') document.getElementById('favModal').classList.add('hidden');
+    });
+
+    async function manualRefreshFamily() {
+      if (!state.config.firebaseDbUrl || !state.config.inviteCode) {
+        showToast('초대코드 입력 후 새로고침할 수 있어요.');
+        return;
+      }
+      await pullFamilyFromFirebase();
+      showToast('가족 최신 위치를 불러왔어요.');
+    }
+    document.getElementById('refreshFamilyBtn').addEventListener('click', manualRefreshFamily);
+    document.getElementById('refreshFamilyMapBtn').addEventListener('click', manualRefreshFamily);
 
     // View navigation buttons
     document.getElementById('goMapBtn').addEventListener('click', () => switchView('mapView'));
