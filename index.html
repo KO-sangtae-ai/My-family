@@ -1,1 +1,1222 @@
-https://github.com/KO-sangtae-ai/My-family.git
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="가족안심지도" />
+  <title>우리 가족 안심지도 · 실시간 위치 & CCTV</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    html, body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+      background: #f4f6f9;
+      color: #0f172a;
+      margin: 0;
+      padding: 0;
+    }
+    #mapWrap {
+      position: relative;
+      width: 100%;
+      height: 500px;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #e2e8f0;
+    }
+    #leafletMap, #kakaoMap {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    @media (max-width: 768px) {
+      #mapWrap { height: 390px; }
+    }
+    .family-pin {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 9999px;
+      border: 3px solid #fff;
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      box-shadow: 0 6px 14px rgba(15, 23, 42, 0.25);
+      cursor: pointer;
+    }
+    .family-pin.selected {
+      transform: scale(1.16);
+      box-shadow: 0 0 0 5px rgba(37, 99, 235, 0.28), 0 8px 18px rgba(15, 23, 42, 0.28);
+    }
+    .cctv-pin {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      border: 2px solid #fff;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.22);
+      cursor: pointer;
+    }
+    .cctv-road { background: #0284c7; }
+    .cctv-alley { background: #64748b; }
+    .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="shield-check" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-bold text-slate-900 truncate">우리 가족 안심지도</h1>
+          <p id="subtitleText" class="text-[11px] text-slate-500 truncate">실시간 위치 · 1시간 경로 · 주변 공공 CCTV</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <span id="statusBadge" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+          체험 모드
+        </span>
+        <button id="copyInviteBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+          <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+          <span id="inviteCodeBadge">FAM-2026</span>
+        </button>
+        <button id="openSettingsBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white transition">
+          <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">설정</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-4 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <!-- Map Column -->
+    <section class="lg:col-span-8 flex flex-col gap-3">
+      <!-- Layer & Radius Strip -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="toggleRouteBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-blue-600 text-white transition">
+            <i data-lucide="route" class="w-3.5 h-3.5"></i>
+            1시간 경로
+          </button>
+          <button id="toggleRoadCctvBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-sky-600 text-white transition">
+            <i data-lucide="video" class="w-3.5 h-3.5"></i>
+            도로 CCTV
+          </button>
+          <button id="toggleAlleyCctvBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-700 text-white transition">
+            <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+            방범 위치
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span class="text-xs text-slate-500 font-medium">반경</span>
+          <div class="inline-flex rounded-lg bg-slate-100 p-0.5" id="radiusGroup">
+            <button data-radius="500" type="button" class="radius-btn px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600">500m</button>
+            <button data-radius="1500" type="button" class="radius-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-blue-700 shadow-sm">1.5km</button>
+            <button data-radius="3000" type="button" class="radius-btn px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600">3km</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Map Box -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-2 shadow-sm">
+        <div id="mapWrap">
+          <div id="leafletMap"></div>
+          <div id="kakaoMap" class="hidden"></div>
+        </div>
+        <div class="mt-2 px-2 pb-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span> 선택 가족</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-sky-600"></span> 공공 도로 CCTV(영상)</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-slate-500"></span> 지자체 방범 CCTV(위치)</span>
+          </div>
+          <span id="mapEngineText" class="text-slate-400">지도: 기본 거리지도</span>
+        </div>
+      </div>
+
+      <!-- 1-Hour Timeline -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div class="flex items-center gap-2">
+            <i data-lucide="history" class="w-4 h-4 text-blue-600"></i>
+            <h2 class="text-sm font-bold text-slate-900">1시간 내 이동경로</h2>
+            <span id="timelineMemberName" class="px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700">-</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="timelineTimeLabel" class="text-xs font-semibold text-slate-700">현재</span>
+            <button id="playTimelineBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+              <i data-lucide="play" class="w-3.5 h-3.5"></i>
+              재생
+            </button>
+          </div>
+        </div>
+        <input id="timelineSlider" type="range" min="0" max="5" step="1" value="5" class="w-full accent-blue-600 cursor-pointer" />
+        <div class="flex justify-between text-[11px] text-slate-400 mt-1">
+          <span>60분 전</span>
+          <span>중간 경로</span>
+          <span>현재</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column -->
+    <aside class="lg:col-span-4 flex flex-col gap-4">
+      <!-- My Location Sharing -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span id="shareDot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+            <h2 class="text-sm font-bold text-slate-900">내 위치 공유</h2>
+          </div>
+          <div class="flex gap-1.5">
+            <button id="gpsOnceBtn" type="button" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white transition">1회 전송</button>
+            <button id="autoShareBtn" type="button" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition">자동 시작</button>
+          </div>
+        </div>
+        <p id="shareStatusText" class="text-xs text-slate-500 leading-relaxed">
+          화면을 켜둔 동안 30초마다 내 위치가 가족 지도에 공유되고, 1시간이 지난 좌표는 자동으로 지워져요.
+        </p>
+        <div class="flex items-center gap-2 pt-1">
+          <button id="fetchCctvBtn" type="button" class="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-semibold border border-sky-200 transition">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            선택 가족 주변 공공 CCTV 불러오기
+          </button>
+        </div>
+      </div>
+
+      <!-- Family List -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <i data-lucide="users" class="w-4 h-4 text-blue-600"></i>
+            <h2 class="text-sm font-bold text-slate-900">가족 구성원</h2>
+            <span id="familyCountBadge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600">0 / 10명</span>
+          </div>
+          <button id="openProfileBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+            <i data-lucide="user-cog" class="w-3.5 h-3.5"></i>
+            내 이름
+          </button>
+        </div>
+        <div id="familyList" class="space-y-2 max-h-60 overflow-y-auto scrollbar-thin pr-1"></div>
+      </div>
+
+      <!-- Nearby CCTV List -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex-1 flex flex-col">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-2">
+            <i data-lucide="cctv" class="w-4 h-4 text-sky-600"></i>
+            <h2 class="text-sm font-bold text-slate-900">주변 CCTV</h2>
+          </div>
+          <span id="nearbyCctvCount" class="text-xs font-semibold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-full">0곳</span>
+        </div>
+        <div class="flex gap-1.5 mb-3">
+          <button data-cctv-filter="all" type="button" class="cctv-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-white">전체</button>
+          <button data-cctv-filter="road" type="button" class="cctv-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600">도로(영상)</button>
+          <button data-cctv-filter="alley" type="button" class="cctv-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600">방범(위치)</button>
+        </div>
+        <div id="nearbyCctvList" class="space-y-2 max-h-72 overflow-y-auto scrollbar-thin pr-1"></div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- CCTV Modal -->
+  <div id="cctvModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden border border-slate-200">
+      <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+        <div class="min-w-0">
+          <span id="cctvModalBadge" class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 mb-1">공공 도로 CCTV</span>
+          <h3 id="cctvModalTitle" class="text-sm font-bold text-slate-900 truncate">CCTV</h3>
+        </div>
+        <button id="closeCctvModalBtn" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-4 space-y-3">
+        <div class="rounded-xl overflow-hidden bg-slate-900 aspect-video relative flex items-center justify-center">
+          <video id="cctvVideo" class="hidden w-full h-full object-contain bg-black" controls playsinline autoplay muted></video>
+          <div id="cctvPlaceholder" class="text-white flex flex-col items-center justify-center p-4 text-center">
+            <i data-lucide="video" class="w-9 h-9 text-sky-300 mb-2"></i>
+            <p id="cctvPlaceholderText" class="text-xs text-slate-200 leading-relaxed max-w-sm"></p>
+          </div>
+          <div class="absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/60 text-white text-[11px]">
+            <span id="cctvLiveDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="cctvLiveLabel">대기</span>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div class="bg-slate-50 rounded-xl p-2.5">
+            <p class="text-slate-400 text-[11px]">거리</p>
+            <p id="cctvModalDistance" class="font-bold text-slate-800">-</p>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-2.5">
+            <p class="text-slate-400 text-[11px]">제공/관리</p>
+            <p id="cctvModalAgency" class="font-bold text-slate-800 truncate">-</p>
+          </div>
+        </div>
+        <div id="cctvModalNote" class="text-[11px] text-slate-600 bg-amber-50 border border-amber-200 rounded-xl p-3 leading-relaxed"></div>
+        <div class="flex gap-2">
+          <a id="cctvExternalLink" href="https://www.utic.go.kr/map/map.do" target="_blank" rel="noopener noreferrer" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">
+            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            공식 지도에서 보기
+          </a>
+          <button id="reloadStreamBtn" type="button" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">다시 연결</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Profile Modal -->
+  <div id="profileModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-sm font-bold text-slate-900">내 프로필 설정</h3>
+        <button id="closeProfileBtn" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="profileForm" class="p-4 space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">가족에게 표시될 이름/호칭</label>
+          <input id="inputMyName" type="text" maxlength="16" required placeholder="예: 아빠 (민수)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">기기 유형</label>
+          <select id="inputMyDevice" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="Android">안드로이드</option>
+            <option value="iOS">아이폰 (iOS)</option>
+          </select>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition">저장</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200">
+      <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between sticky top-0 bg-white">
+        <h3 class="text-sm font-bold text-slate-900">무료 실데이터 연결 설정</h3>
+        <button id="closeSettingsBtn" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="settingsForm" class="p-4 space-y-3 text-xs">
+        <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 text-blue-900 leading-relaxed">
+          아래 3가지를 입력해 저장하면 바로 <strong>실시간 가족 공유 + 카카오맵 + 공공 도로 CCTV 영상</strong>이 켜져요. 가족들에게 일일이 입력받지 않으려면 <code>index.html</code> 상단의 <code>DEFAULT_CONFIG</code>에 한 번만 적어 올리세요.
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">가족 초대코드 (영문·숫자·하이픈)</label>
+          <input id="inputInviteCode" type="text" required placeholder="예: FAM-8421-MYHOME" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">1) 카카오맵 JavaScript 키</label>
+          <input id="inputKakaoKey" type="text" placeholder="카카오 디벨로퍼스 JavaScript 키" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">2) Firebase Realtime DB 주소</label>
+          <input id="inputFirebaseUrl" type="url" placeholder="https://xxx-default-rtdb.asia-southeast1.firebasedatabase.app" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">3) ITS CCTV 중계 주소 (Cloudflare Workers)</label>
+          <input id="inputCctvProxy" type="url" placeholder="https://family-cctv.yourname.workers.dev" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold transition">저장하고 적용</button>
+          <button id="resetSettingsBtn" type="button" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition">초기화</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-full bg-slate-900 text-white text-xs font-semibold shadow-lg"></div>
+
+  <script>
+    /**
+     * [선택] 가족들에게 배포하기 전에 아래 빈 칸에 값을 한 번만 채워 GitHub에 올리면
+     * 가족들은 별도 설정 없이 링크만 열어 바로 쓸 수 있습니다.
+     */
+    const DEFAULT_CONFIG = {
+      inviteCode: 'FAM-2026',
+      kakaoJsKey: '',     // 예: 카카오맵 JavaScript 키
+      firebaseDbUrl: '',  // 예: https://your-project-default-rtdb.asia-southeast1.firebasedatabase.app
+      cctvProxyUrl: ''    // 예: https://family-cctv.yourname.workers.dev
+    };
+
+    const ONE_HOUR_MS = 60 * 60 * 1000;
+    const COLORS = ['#2563eb', '#db2777', '#059669', '#d97706', '#7c3aed', '#0891b2', '#dc2626', '#4f46e5', '#65a30d', '#ea580c'];
+    const STORAGE_CFG = 'family_map_v2_cfg';
+    const STORAGE_ME = 'family_map_v2_me';
+
+    const DEMO_CENTER = { lat: 37.549170, lng: 126.913610 };
+
+    function safeGet(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (_) {
+        return fallback;
+      }
+    }
+    function safeSet(key, val) {
+      try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
+    }
+
+    function detectDevice() {
+      const ua = navigator.userAgent || '';
+      return /iPhone|iPad|iPod/i.test(ua) ? 'iOS' : 'Android';
+    }
+
+    function loadConfig() {
+      const saved = safeGet(STORAGE_CFG, {});
+      return {
+        inviteCode: saved.inviteCode || DEFAULT_CONFIG.inviteCode,
+        kakaoJsKey: saved.kakaoJsKey || DEFAULT_CONFIG.kakaoJsKey,
+        firebaseDbUrl: (saved.firebaseDbUrl || DEFAULT_CONFIG.firebaseDbUrl).replace(/\/+$/, ''),
+        cctvProxyUrl: (saved.cctvProxyUrl || DEFAULT_CONFIG.cctvProxyUrl).replace(/\/+$/, '')
+      };
+    }
+
+    function loadMe() {
+      const saved = safeGet(STORAGE_ME, null);
+      if (saved && saved.id) return saved;
+      const created = {
+        id: 'u_' + Math.random().toString(36).slice(2, 10),
+        name: '나',
+        device: detectDevice(),
+        color: COLORS[Math.floor(Math.random() * COLORS.length)]
+      };
+      safeSet(STORAGE_ME, created);
+      return created;
+    }
+
+    function buildDemoData() {
+      const now = Date.now();
+      const mkHist = (pts) => pts.map((p, i) => ({
+        lat: p[0],
+        lng: p[1],
+        ts: now - (pts.length - 1 - i) * 12 * 60 * 1000,
+        area: p[2]
+      }));
+      return {
+        members: [
+          { id: 'd1', name: '나 (체험)', device: 'Android', color: COLORS[0], updatedAt: now, history: mkHist([[37.54306,126.95111,'공덕역'],[37.54580,126.94220,'대흥'],[37.54990,126.93340,'서강대'],[37.55420,126.92780,'홍대입구 남측'],[37.55667,126.92361,'홍대입구역'],[37.54917,126.91361,'합정역']]) },
+          { id: 'd2', name: '배우자 (체험)', device: 'iOS', color: COLORS[1], updatedAt: now, history: mkHist([[37.55667,126.92361,'홍대입구역'],[37.55640,126.91820,'서교동'],[37.55620,126.91300,'망원 동측'],[37.55611,126.91000,'망원역'],[37.55585,126.91045,'망원시장'],[37.55611,126.91000,'망원역']]) },
+          { id: 'd3', name: '첫째 (체험)', device: 'Android', color: COLORS[2], updatedAt: now, history: mkHist([[37.54917,126.91361,'합정역'],[37.55120,126.91710,'서교동'],[37.55350,126.92010,'동교동'],[37.55520,126.92200,'홍대입구'],[37.55610,126.92310,'홍대입구역'],[37.55667,126.92361,'홍대입구역']]) }
+        ],
+        cctvs: [
+          { id: 'cr1', type: 'road', name: '[체험] 합정역 교차로 교통 CCTV', lat: 37.54940, lng: 126.91320, agency: 'ITS / TOPIS 연동 예정', streamUrl: '', pageUrl: 'https://www.utic.go.kr/map/map.do', note: '설정에서 Cloudflare Workers 주소를 연결하면 실시간 영상이 재생돼요.' },
+          { id: 'cr2', type: 'road', name: '[체험] 홍대입구역 사거리 교통 CCTV', lat: 37.55695, lng: 126.92410, agency: '서울시 TOPIS 연동 예정', streamUrl: '', pageUrl: 'https://m.topis.seoul.go.kr/', note: '공식 지도에서 실시간 영상을 바로 확인할 수 있어요.' },
+          { id: 'cr3', type: 'road', name: '[체험] 공덕오거리 교통 CCTV', lat: 37.54340, lng: 126.95150, agency: 'ITS 연동 예정', streamUrl: '', pageUrl: 'https://www.utic.go.kr/map/map.do', note: '도로 교통 흐름 확인용 공공 CCTV예요.' },
+          { id: 'cr4', type: 'road', name: '[체험] 망원역 사거리 교통 CCTV', lat: 37.55640, lng: 126.90950, agency: '서울시 TOPIS 연동 예정', streamUrl: '', pageUrl: 'https://m.topis.seoul.go.kr/', note: '실시간 영상은 프록시 연결 또는 공식 지도 버튼으로 확인하세요.' },
+          { id: 'ca1', type: 'alley', name: '[위치] 합정동 골목 방범 CCTV', lat: 37.54820, lng: 126.91510, agency: '지자체 통합관제센터', streamUrl: '', pageUrl: 'https://www.data.go.kr/', note: '개인정보보호법 제25조에 따라 생활방범 CCTV 실시간 영상은 비공개예요. 위치만 표시해요.' },
+          { id: 'ca2', type: 'alley', name: '[위치] 동교동 주택가 방범 CCTV', lat: 37.55530, lng: 126.92210, agency: '지자체 통합관제센터', streamUrl: '', pageUrl: 'https://www.data.go.kr/', note: '실시간 영상 비공개 구역(위치 정보만 제공).' },
+          { id: 'ca3', type: 'alley', name: '[위치] 망원동 골목길 방범 CCTV', lat: 37.55490, lng: 126.90890, agency: '지자체 통합관제센터', streamUrl: '', pageUrl: 'https://www.data.go.kr/', note: '실시간 영상 비공개 구역(위치 정보만 제공).' }
+        ]
+      };
+    }
+
+    const demo = buildDemoData();
+    const state = {
+      config: loadConfig(),
+      me: loadMe(),
+      mapMode: 'leaflet', // 'leaflet' or 'kakao'
+      members: demo.members,
+      cctvs: demo.cctvs,
+      selectedMemberId: 'd1',
+      timelineStep: 5,
+      showRoute: true,
+      showRoadCctv: true,
+      showAlleyCctv: true,
+      radiusMeters: 1500,
+      cctvFilter: 'all',
+      playTimer: null,
+      autoShareTimer: null,
+      pollTimer: null,
+      hlsInstance: null,
+      currentModalCctv: null
+    };
+
+    // Map instances
+    let leafletMap = null;
+    let lLayers = null;
+    let kakaoMap = null;
+    let kakaoOverlays = [];
+    let kakaoPolylines = [];
+    let kakaoCircles = [];
+
+    function initLeaflet() {
+      if (leafletMap) return;
+      leafletMap = L.map('leafletMap', { zoomControl: true }).setView([DEMO_CENTER.lat, DEMO_CENTER.lng], 14);
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 19,
+        attribution: 'Tiles &copy; Esri'
+      }).addTo(leafletMap);
+      lLayers = {
+        family: L.layerGroup().addTo(leafletMap),
+        route: L.layerGroup().addTo(leafletMap),
+        cctv: L.layerGroup().addTo(leafletMap),
+        radius: L.layerGroup().addTo(leafletMap)
+      };
+    }
+
+    function clearKakaoObjects() {
+      kakaoOverlays.forEach(o => o.setMap(null));
+      kakaoPolylines.forEach(p => p.setMap(null));
+      kakaoCircles.forEach(c => c.setMap(null));
+      kakaoOverlays = [];
+      kakaoPolylines = [];
+      kakaoCircles = [];
+    }
+
+    function tryInitKakaoMap() {
+      const key = state.config.kakaoJsKey;
+      if (!key) {
+        switchMapMode('leaflet');
+        return;
+      }
+      if (window.kakao && window.kakao.maps && kakaoMap) {
+        switchMapMode('kakao');
+        return;
+      }
+      const existing = document.getElementById('kakaoSdkScript');
+      if (existing) existing.remove();
+      const script = document.createElement('script');
+      script.id = 'kakaoSdkScript';
+      script.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(key)}&autoload=false`;
+      script.onload = () => {
+        try {
+          window.kakao.maps.load(() => {
+            const container = document.getElementById('kakaoMap');
+            const selPos = getPos(getSelectedMember());
+            kakaoMap = new window.kakao.maps.Map(container, {
+              center: new window.kakao.maps.LatLng(selPos.lat, selPos.lng),
+              level: 5
+            });
+            switchMapMode('kakao');
+            renderMapLayers();
+            showToast('카카오맵이 연결됐어요!');
+          });
+        } catch (_) {
+          switchMapMode('leaflet');
+          showToast('카카오맵 초기화 실패 — 기본 지도로 표시해요.');
+        }
+      };
+      script.onerror = () => {
+        switchMapMode('leaflet');
+        showToast('카카오맵 도메인/키 확인 필요 — 기본 지도로 표시해요.');
+      };
+      document.head.appendChild(script);
+    }
+
+    function switchMapMode(mode) {
+      state.mapMode = mode;
+      const lEl = document.getElementById('leafletMap');
+      const kEl = document.getElementById('kakaoMap');
+      if (mode === 'kakao' && kakaoMap) {
+        lEl.classList.add('hidden');
+        kEl.classList.remove('hidden');
+        setTimeout(() => kakaoMap.relayout(), 120);
+        document.getElementById('mapEngineText').textContent = '지도: 카카오맵 (실연동)';
+      } else {
+        kEl.classList.add('hidden');
+        lEl.classList.remove('hidden');
+        initLeaflet();
+        setTimeout(() => leafletMap.invalidateSize(), 120);
+        document.getElementById('mapEngineText').textContent = state.config.kakaoJsKey
+          ? '지도: 기본 거리지도 (카카오맵 키 대기)'
+          : '지도: 기본 거리지도';
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function haversineMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toRad = d => (d * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function formatDist(m) {
+      return m < 1000 ? `${Math.round(m)}m` : `${(m / 1000).toFixed(2)}km`;
+    }
+
+    function formatRelTime(ts) {
+      if (!ts) return '-';
+      const diffMin = Math.max(0, Math.round((Date.now() - ts) / 60000));
+      return diffMin === 0 ? '방금 전' : `${diffMin}분 전`;
+    }
+
+    function getSelectedMember() {
+      return state.members.find(m => m.id === state.selectedMemberId) || state.members[0];
+    }
+
+    function getPos(member, step = state.timelineStep) {
+      if (!member || !member.history || !member.history.length) return DEMO_CENTER;
+      const idx = Math.max(0, Math.min(member.history.length - 1, step));
+      return member.history[idx];
+    }
+
+    function centerOn(lat, lng, zoomLeaflet = 14) {
+      if (state.mapMode === 'kakao' && kakaoMap) {
+        kakaoMap.panTo(new window.kakao.maps.LatLng(lat, lng));
+      } else if (leafletMap) {
+        leafletMap.setView([lat, lng], zoomLeaflet, { animate: true });
+      }
+    }
+
+    // --- Firebase Realtime DB REST sync (free Spark plan) ---
+    function firebaseRoomUrl(path = '') {
+      const base = state.config.firebaseDbUrl;
+      const room = encodeURIComponent((state.config.inviteCode || 'FAM-2026').replace(/[^a-zA-Z0-9_-]/g, ''));
+      return `${base}/rooms/${room}/members${path}.json`;
+    }
+
+    async function pullFamilyFromFirebase() {
+      if (!state.config.firebaseDbUrl) return;
+      try {
+        const res = await fetch(firebaseRoomUrl(), { cache: 'no-store' });
+        if (!res.ok) throw new Error('Firebase read error');
+        const data = await res.json();
+        if (!data || typeof data !== 'object') {
+          state.members = [];
+          renderAll();
+          return;
+        }
+        const cutoff = Date.now() - ONE_HOUR_MS;
+        const list = Object.values(data)
+          .filter(m => m && m.id)
+          .map(m => ({
+            ...m,
+            history: Array.isArray(m.history) ? m.history.filter(p => p && p.ts >= cutoff).slice(-120) : []
+          }))
+          .filter(m => m.history.length > 0)
+          .slice(0, 10);
+        if (list.length) {
+          state.members = list;
+          if (!state.members.some(m => m.id === state.selectedMemberId)) {
+            state.selectedMemberId = state.members[0].id;
+          }
+          const sel = getSelectedMember();
+          state.timelineStep = Math.max(0, sel.history.length - 1);
+          renderAll();
+        }
+      } catch (_) {
+        document.getElementById('shareStatusText').textContent = 'Firebase DB 연결을 확인해 주세요 (규칙/주소 확인).';
+      }
+    }
+
+    async function pushMyLocationToFirebase(lat, lng) {
+      const now = Date.now();
+      const cutoff = now - ONE_HOUR_MS;
+      const point = { lat, lng, ts: now, area: '현재 GPS 위치' };
+
+      // Update local state immediately
+      let mine = state.members.find(m => m.id === state.me.id);
+      if (!mine) {
+        mine = {
+          id: state.me.id,
+          name: state.me.name,
+          device: state.me.device,
+          color: state.me.color,
+          updatedAt: now,
+          history: [point]
+        };
+        if (state.members.length < 10) state.members.unshift(mine);
+      } else {
+        mine.name = state.me.name;
+        mine.device = state.me.device;
+        mine.updatedAt = now;
+        mine.history = [...mine.history.filter(p => (p.ts || 0) >= cutoff), point].slice(-120);
+      }
+      state.selectedMemberId = mine.id;
+      state.timelineStep = mine.history.length - 1;
+      centerOn(lat, lng, 15);
+      renderAll();
+
+      if (!state.config.firebaseDbUrl) {
+        showToast('내 GPS를 지도에 반영했어요. (Firebase 미연결 상태)');
+        return;
+      }
+
+      try {
+        const res = await fetch(firebaseRoomUrl('/' + encodeURIComponent(state.me.id)), {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(mine)
+        });
+        if (!res.ok) throw new Error('PUT failed');
+        document.getElementById('shareStatusText').textContent = `방금 가족 지도에 위치를 전송했어요. (${formatRelTime(now)})`;
+        showToast('가족 지도에 내 위치를 공유했어요!');
+      } catch (_) {
+        showToast('Firebase 저장 실패 — DB 주소/규칙을 확인하세요.');
+      }
+    }
+
+    function sendGpsOnce() {
+      if (!navigator.geolocation) {
+        showToast('이 브라우저는 GPS 기능을 지원하지 않아요.');
+        return;
+      }
+      document.getElementById('shareStatusText').textContent = 'GPS 좌표를 확인 중이에요...';
+      navigator.geolocation.getCurrentPosition(
+        pos => pushMyLocationToFirebase(pos.coords.latitude, pos.coords.longitude),
+        () => {
+          document.getElementById('shareStatusText').textContent = '위치 권한이 허용되지 않았어요. 브라우저 주소창에서 위치 권한을 켜주세요.';
+          showToast('위치 권한을 허용해 주세요.');
+        },
+        { enableHighAccuracy: true, timeout: 8000 }
+      );
+    }
+
+    function toggleAutoShare() {
+      const btn = document.getElementById('autoShareBtn');
+      const dot = document.getElementById('shareDot');
+      if (state.autoShareTimer) {
+        clearInterval(state.autoShareTimer);
+        state.autoShareTimer = null;
+        btn.textContent = '자동 시작';
+        btn.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-400';
+        showToast('자동 위치 공유를 멈췄어요.');
+        return;
+      }
+      sendGpsOnce();
+      state.autoShareTimer = setInterval(sendGpsOnce, 30000);
+      btn.textContent = '공유 중지';
+      btn.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white transition';
+      dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse';
+      showToast('화면이 켜진 동안 30초마다 위치를 전송해요.');
+    }
+
+    // --- Real ITS Public CCTV Fetch via Cloudflare Workers Proxy ---
+    async function fetchRealCctvsAroundSelected() {
+      if (!state.config.cctvProxyUrl) {
+        showToast('설정에서 Cloudflare Workers CCTV 주소를 먼저 입력해 주세요.');
+        return;
+      }
+      const selPos = getPos(getSelectedMember());
+      const radiusKm = (state.radiusMeters / 1000).toFixed(1);
+      const url = `${state.config.cctvProxyUrl}?lat=${selPos.lat}&lng=${selPos.lng}&radiusKm=${radiusKm}`;
+      try {
+        showToast('주변 공공 도로 CCTV를 불러오는 중...');
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('proxy error');
+        const json = await res.json();
+        const roadItems = (json.items || []).map((it, idx) => ({
+          id: 'its_' + idx + '_' + Math.round(it.lat * 1000),
+          type: 'road',
+          name: it.name || '공공 도로 CCTV',
+          lat: Number(it.lat),
+          lng: Number(it.lng),
+          agency: it.source === 'ex' ? '한국도로공사(고속도로)' : '국가교통정보센터(국도/도로)',
+          streamUrl: it.url || '',
+          pageUrl: 'https://www.utic.go.kr/map/map.do',
+          note: '국가교통정보센터(ITS) 공공 API에서 실시간으로 불러온 도로 CCTV입니다.'
+        }));
+        const alleyKeep = demo.cctvs.filter(c => c.type === 'alley');
+        state.cctvs = [...roadItems, ...alleyKeep];
+        renderAll();
+        showToast(`공공 도로 CCTV ${roadItems.length}곳을 불러왔어요.`);
+      } catch (_) {
+        showToast('CCTV 프록시 호출 실패 — Worker URL과 ITS 키를 확인해 주세요.');
+      }
+    }
+
+    // --- Render ---
+    function renderAll() {
+      renderHeader();
+      renderTimelineHeader();
+      updateToggleStyles();
+      renderMapLayers();
+      renderFamilyList();
+      renderNearbyCctvList();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderHeader() {
+      document.getElementById('inviteCodeBadge').textContent = state.config.inviteCode || 'FAM-2026';
+      const badge = document.getElementById('statusBadge');
+      const live = Boolean(state.config.firebaseDbUrl || state.config.cctvProxyUrl || state.config.kakaoJsKey);
+      if (live) {
+        badge.className = 'hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>실연동 설정됨';
+      } else {
+        badge.className = 'hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>체험 모드';
+      }
+    }
+
+    function renderTimelineHeader() {
+      const sel = getSelectedMember();
+      if (!sel) return;
+      const maxIdx = Math.max(0, sel.history.length - 1);
+      if (state.timelineStep > maxIdx) state.timelineStep = maxIdx;
+      const slider = document.getElementById('timelineSlider');
+      slider.max = String(maxIdx);
+      slider.value = String(state.timelineStep);
+      const pos = getPos(sel);
+      document.getElementById('timelineMemberName').textContent = sel.name;
+      document.getElementById('timelineTimeLabel').textContent = formatRelTime(pos.ts);
+    }
+
+    function updateToggleStyles() {
+      const setBtn = (id, active, onCls) => {
+        const btn = document.getElementById(id);
+        btn.className = active
+          ? `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold ${onCls} text-white transition`
+          : 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 transition';
+      };
+      setBtn('toggleRouteBtn', state.showRoute, 'bg-blue-600');
+      setBtn('toggleRoadCctvBtn', state.showRoadCctv, 'bg-sky-600');
+      setBtn('toggleAlleyCctvBtn', state.showAlleyCctv, 'bg-slate-700');
+      document.querySelectorAll('.radius-btn').forEach(b => {
+        b.className = Number(b.dataset.radius) === state.radiusMeters
+          ? 'radius-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-blue-700 shadow-sm'
+          : 'radius-btn px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600';
+      });
+      document.querySelectorAll('.cctv-filter-btn').forEach(b => {
+        b.className = b.dataset.cctvFilter === state.cctvFilter
+          ? 'cctv-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-white'
+          : 'cctv-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600';
+      });
+    }
+
+    function renderMapLayers() {
+      const sel = getSelectedMember();
+      if (!sel) return;
+      const selPos = getPos(sel);
+
+      if (state.mapMode === 'kakao' && kakaoMap) {
+        clearKakaoObjects();
+        const circle = new window.kakao.maps.Circle({
+          center: new window.kakao.maps.LatLng(selPos.lat, selPos.lng),
+          radius: state.radiusMeters,
+          strokeWeight: 2,
+          strokeColor: '#2563eb',
+          strokeStyle: 'shortdash',
+          fillColor: '#3b82f6',
+          fillOpacity: 0.08
+        });
+        circle.setMap(kakaoMap);
+        kakaoCircles.push(circle);
+
+        if (state.showRoute && sel.history.length > 1) {
+          const path = sel.history.slice(0, state.timelineStep + 1).map(p => new window.kakao.maps.LatLng(p.lat, p.lng));
+          const line = new window.kakao.maps.Polyline({
+            path,
+            strokeWeight: 4,
+            strokeColor: sel.color,
+            strokeOpacity: 0.85
+          });
+          line.setMap(kakaoMap);
+          kakaoPolylines.push(line);
+        }
+
+        state.members.forEach(m => {
+          const p = getPos(m);
+          const div = document.createElement('div');
+          div.className = `family-pin ${m.id === sel.id ? 'selected' : ''}`;
+          div.style.background = m.color;
+          div.textContent = m.name.slice(0, 1);
+          div.onclick = () => {
+            state.selectedMemberId = m.id;
+            renderAll();
+          };
+          const ov = new window.kakao.maps.CustomOverlay({
+            position: new window.kakao.maps.LatLng(p.lat, p.lng),
+            content: div,
+            yAnchor: 0.5
+          });
+          ov.setMap(kakaoMap);
+          kakaoOverlays.push(ov);
+        });
+
+        state.cctvs.forEach(c => {
+          if (c.type === 'road' && !state.showRoadCctv) return;
+          if (c.type === 'alley' && !state.showAlleyCctv) return;
+          const div = document.createElement('div');
+          div.className = `cctv-pin ${c.type === 'road' ? 'cctv-road' : 'cctv-alley'}`;
+          div.textContent = c.type === 'road' ? 'C' : 'P';
+          div.onclick = () => openCctvModal(c);
+          const ov = new window.kakao.maps.CustomOverlay({
+            position: new window.kakao.maps.LatLng(c.lat, c.lng),
+            content: div,
+            yAnchor: 0.5
+          });
+          ov.setMap(kakaoMap);
+          kakaoOverlays.push(ov);
+        });
+        return;
+      }
+
+      // Leaflet fallback
+      initLeaflet();
+      lLayers.family.clearLayers();
+      lLayers.route.clearLayers();
+      lLayers.cctv.clearLayers();
+      lLayers.radius.clearLayers();
+
+      L.circle([selPos.lat, selPos.lng], {
+        radius: state.radiusMeters,
+        color: '#2563eb',
+        weight: 1.5,
+        dashArray: '6 6',
+        fillColor: '#3b82f6',
+        fillOpacity: 0.07
+      }).addTo(lLayers.radius);
+
+      if (state.showRoute) {
+        const pts = sel.history.slice(0, state.timelineStep + 1).map(p => [p.lat, p.lng]);
+        if (pts.length > 1) L.polyline(pts, { color: sel.color, weight: 4, opacity: 0.85 }).addTo(lLayers.route);
+        sel.history.slice(0, state.timelineStep + 1).forEach((p, idx) => {
+          L.circleMarker([p.lat, p.lng], {
+            radius: idx === state.timelineStep ? 6 : 4,
+            color: '#fff',
+            weight: 1.5,
+            fillColor: sel.color,
+            fillOpacity: 1
+          }).bindTooltip(`${formatRelTime(p.ts)}`, { direction: 'top' }).addTo(lLayers.route);
+        });
+      }
+
+      state.members.forEach(m => {
+        const p = getPos(m);
+        const icon = L.divIcon({
+          className: '',
+          html: `<div class="family-pin ${m.id === sel.id ? 'selected' : ''}" style="background:${m.color}">${m.name.slice(0, 1)}</div>`,
+          iconSize: [38, 38],
+          iconAnchor: [19, 19]
+        });
+        const marker = L.marker([p.lat, p.lng], { icon });
+        marker.on('click', () => {
+          state.selectedMemberId = m.id;
+          renderAll();
+        });
+        marker.addTo(lLayers.family);
+      });
+
+      state.cctvs.forEach(c => {
+        if (c.type === 'road' && !state.showRoadCctv) return;
+        if (c.type === 'alley' && !state.showAlleyCctv) return;
+        const icon = L.divIcon({
+          className: '',
+          html: `<div class="cctv-pin ${c.type === 'road' ? 'cctv-road' : 'cctv-alley'}">${c.type === 'road' ? 'C' : 'P'}</div>`,
+          iconSize: [30, 30],
+          iconAnchor: [15, 15]
+        });
+        const marker = L.marker([c.lat, c.lng], { icon });
+        marker.on('click', () => openCctvModal(c));
+        marker.addTo(lLayers.cctv);
+      });
+    }
+
+    function renderFamilyList() {
+      const container = document.getElementById('familyList');
+      document.getElementById('familyCountBadge').textContent = `${state.members.length} / 10명`;
+      if (!state.members.length) {
+        container.innerHTML = '<div class="text-xs text-slate-500 text-center py-4">아직 공유된 가족 위치가 없어요. <strong>1회 전송</strong>을 눌러 시작해 보세요.</div>';
+        return;
+      }
+      container.innerHTML = state.members.map(m => {
+        const p = getPos(m);
+        const isSel = m.id === state.selectedMemberId;
+        return `
+          <button type="button" data-member-id="${m.id}" class="member-card w-full text-left flex items-center justify-between gap-2 p-2.5 rounded-xl border transition ${isSel ? 'border-blue-500 bg-blue-50/70' : 'border-slate-200 hover:bg-slate-50'}">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-8 h-8 rounded-full text-white text-xs font-bold flex items-center justify-center shrink-0" style="background:${m.color}">${m.name.slice(0, 1)}</div>
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-slate-900 truncate">${m.name}</p>
+                <p class="text-[11px] text-slate-500 truncate">${p.area || 'GPS 위치'} · ${m.device || ''}</p>
+              </div>
+            </div>
+            <span class="text-[10px] font-semibold text-slate-500 shrink-0">${formatRelTime(m.updatedAt || p.ts)}</span>
+          </button>
+        `;
+      }).join('');
+      container.querySelectorAll('.member-card').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedMemberId = btn.dataset.memberId;
+          const sel = getSelectedMember();
+          state.timelineStep = Math.max(0, sel.history.length - 1);
+          const pos = getPos(sel);
+          centerOn(pos.lat, pos.lng, 14);
+          renderAll();
+        });
+      });
+    }
+
+    function renderNearbyCctvList() {
+      const sel = getSelectedMember();
+      if (!sel) return;
+      const selPos = getPos(sel);
+      const list = state.cctvs
+        .map(c => ({ ...c, dist: haversineMeters(selPos.lat, selPos.lng, c.lat, c.lng) }))
+        .filter(c => c.dist <= state.radiusMeters)
+        .filter(c => state.cctvFilter === 'all' || c.type === state.cctvFilter)
+        .sort((a, b) => a.dist - b.dist);
+
+      document.getElementById('nearbyCctvCount').textContent = `${list.length}곳`;
+      const container = document.getElementById('nearbyCctvList');
+      if (!list.length) {
+        container.innerHTML = `<div class="text-xs text-slate-500 bg-slate-50 rounded-xl p-4 text-center">반경 ${formatDist(state.radiusMeters)} 안에 CCTV가 없어요.</div>`;
+        return;
+      }
+      container.innerHTML = list.map(c => `
+        <button type="button" data-cctv-id="${c.id}" class="cctv-card w-full text-left flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 transition">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-7 h-7 rounded-lg text-white text-[11px] font-bold flex items-center justify-center shrink-0 ${c.type === 'road' ? 'bg-sky-600' : 'bg-slate-500'}">${c.type === 'road' ? 'C' : 'P'}</span>
+            <div class="min-w-0">
+              <p class="text-xs font-semibold text-slate-900 truncate">${c.name}</p>
+              <p class="text-[11px] text-slate-500 truncate">${c.type === 'road' ? '실시간 도로 CCTV' : '방범 위치(영상 비공개)'}</p>
+            </div>
+          </div>
+          <span class="text-xs font-bold text-slate-700 shrink-0">${formatDist(c.dist)}</span>
+        </button>
+      `).join('');
+      container.querySelectorAll('.cctv-card').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = state.cctvs.find(x => x.id === btn.dataset.cctvId);
+          if (item) {
+            centerOn(item.lat, item.lng, 15);
+            openCctvModal(item);
+          }
+        });
+      });
+    }
+
+    function stopStream() {
+      if (state.hlsInstance) {
+        state.hlsInstance.destroy();
+        state.hlsInstance = null;
+      }
+      const video = document.getElementById('cctvVideo');
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+      video.classList.add('hidden');
+    }
+
+    function openCctvModal(cctv) {
+      state.currentModalCctv = cctv;
+      stopStream();
+      const selPos = getPos(getSelectedMember());
+      const dist = haversineMeters(selPos.lat, selPos.lng, cctv.lat, cctv.lng);
+      const isRoad = cctv.type === 'road';
+
+      document.getElementById('cctvModalTitle').textContent = cctv.name;
+      document.getElementById('cctvModalDistance').textContent = formatDist(dist);
+      document.getElementById('cctvModalAgency').textContent = cctv.agency;
+      document.getElementById('cctvModalNote').textContent = cctv.note;
+      document.getElementById('cctvExternalLink').href = cctv.pageUrl || 'https://www.utic.go.kr/map/map.do';
+
+      const video = document.getElementById('cctvVideo');
+      const placeholder = document.getElementById('cctvPlaceholder');
+      const placeholderText = document.getElementById('cctvPlaceholderText');
+      const badge = document.getElementById('cctvModalBadge');
+      const liveLabel = document.getElementById('cctvLiveLabel');
+      const liveDot = document.getElementById('cctvLiveDot');
+
+      if (isRoad && cctv.streamUrl) {
+        badge.className = 'inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 mb-1';
+        badge.textContent = '공공 도로 CCTV · 실시간 영상';
+        liveLabel.textContent = '실시간 재생 중';
+        liveDot.className = 'w-2 h-2 rounded-full bg-rose-500 animate-pulse';
+        placeholder.classList.add('hidden');
+        video.classList.remove('hidden');
+
+        if (window.Hls && window.Hls.isSupported() && cctv.streamUrl.includes('.m3u8')) {
+          state.hlsInstance = new window.Hls();
+          state.hlsInstance.loadSource(cctv.streamUrl);
+          state.hlsInstance.attachMedia(video);
+          state.hlsInstance.on(window.Hls.Events.MANIFEST_PARSED, () => video.play().catch(() => {}));
+          state.hlsInstance.on(window.Hls.Events.ERROR, () => {
+            stopStream();
+            placeholder.classList.remove('hidden');
+            placeholderText.textContent = '영상 스트림이 일시적으로 응답하지 않아요. 아래 공식 지도 버튼을 이용해 주세요.';
+            liveLabel.textContent = '연결 지연';
+            liveDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+          });
+        } else {
+          video.src = cctv.streamUrl;
+          video.play().catch(() => {});
+        }
+      } else if (isRoad) {
+        badge.className = 'inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 mb-1';
+        badge.textContent = '공공 도로 CCTV · 연결 대기';
+        liveLabel.textContent = '체험 화면';
+        liveDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        placeholder.classList.remove('hidden');
+        placeholderText.textContent = '설정에서 Cloudflare Workers CCTV 주소를 입력한 뒤 [주변 공공 CCTV 불러오기]를 누르면 실시간 영상이 재생돼요.';
+      } else {
+        badge.className = 'inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 mb-1';
+        badge.textContent = '지자체 방범 CCTV · 위치만 표시';
+        liveLabel.textContent = '실시간 영상 비공개';
+        liveDot.className = 'w-2 h-2 rounded-full bg-slate-400';
+        placeholder.classList.remove('hidden');
+        placeholderText.textContent = '개인정보보호법 제25조에 따라 지자체 생활방범·골목 CCTV 실시간 영상은 일반인에게 공개되지 않아요.';
+      }
+
+      document.getElementById('cctvModal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(`초대코드 ${text} 복사됨`), () => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast(`초대코드 ${text} 복사됨`); } catch (_) { showToast(text); }
+      document.body.removeChild(ta);
+    }
+
+    // Events
+    document.getElementById('toggleRouteBtn').addEventListener('click', () => { state.showRoute = !state.showRoute; renderAll(); });
+    document.getElementById('toggleRoadCctvBtn').addEventListener('click', () => { state.showRoadCctv = !state.showRoadCctv; renderAll(); });
+    document.getElementById('toggleAlleyCctvBtn').addEventListener('click', () => { state.showAlleyCctv = !state.showAlleyCctv; renderAll(); });
+    document.querySelectorAll('.radius-btn').forEach(b => b.addEventListener('click', () => { state.radiusMeters = Number(b.dataset.radius); renderAll(); }));
+    document.querySelectorAll('.cctv-filter-btn').forEach(b => b.addEventListener('click', () => { state.cctvFilter = b.dataset.cctvFilter; renderAll(); }));
+    document.getElementById('timelineSlider').addEventListener('input', e => { state.timelineStep = Number(e.target.value); renderAll(); });
+    document.getElementById('playTimelineBtn').addEventListener('click', () => {
+      if (state.playTimer) {
+        clearInterval(state.playTimer);
+        state.playTimer = null;
+        document.getElementById('playTimelineBtn').innerHTML = '<i data-lucide="play" class="w-3.5 h-3.5"></i> 재생';
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+      const sel = getSelectedMember();
+      const maxIdx = Math.max(0, sel.history.length - 1);
+      state.timelineStep = 0;
+      renderAll();
+      document.getElementById('playTimelineBtn').innerHTML = '<i data-lucide="pause" class="w-3.5 h-3.5"></i> 정지';
+      if (window.lucide) lucide.createIcons();
+      state.playTimer = setInterval(() => {
+        if (state.timelineStep >= maxIdx) {
+          clearInterval(state.playTimer);
+          state.playTimer = null;
+          document.getElementById('playTimelineBtn').innerHTML = '<i data-lucide="play" class="w-3.5 h-3.5"></i> 재생';
+          if (window.lucide) lucide.createIcons();
+          return;
+        }
+        state.timelineStep += 1;
+        renderAll();
+      }, 900);
+    });
+    document.getElementById('gpsOnceBtn').addEventListener('click', sendGpsOnce);
+    document.getElementById('autoShareBtn').addEventListener('click', toggleAutoShare);
+    document.getElementById('fetchCctvBtn').addEventListener('click', fetchRealCctvsAroundSelected);
+    document.getElementById('copyInviteBtn').addEventListener('click', () => copyText(state.config.inviteCode || 'FAM-2026'));
+
+    document.getElementById('closeCctvModalBtn').addEventListener('click', () => { stopStream(); document.getElementById('cctvModal').classList.add('hidden'); });
+    document.getElementById('reloadStreamBtn').addEventListener('click', () => { if (state.currentModalCctv) openCctvModal(state.currentModalCctv); });
+
+    document.getElementById('openProfileBtn').addEventListener('click', () => {
+      document.getElementById('inputMyName').value = state.me.name;
+      document.getElementById('inputMyDevice').value = state.me.device;
+      document.getElementById('profileModal').classList.remove('hidden');
+    });
+    document.getElementById('closeProfileBtn').addEventListener('click', () => document.getElementById('profileModal').classList.add('hidden'));
+    document.getElementById('profileForm').addEventListener('submit', e => {
+      e.preventDefault();
+      state.me.name = document.getElementById('inputMyName').value.trim() || '나';
+      state.me.device = document.getElementById('inputMyDevice').value;
+      safeSet(STORAGE_ME, state.me);
+      document.getElementById('profileModal').classList.add('hidden');
+      showToast('내 프로필이 저장됐어요.');
+    });
+
+    document.getElementById('openSettingsBtn').addEventListener('click', () => {
+      document.getElementById('inputInviteCode').value = state.config.inviteCode || '';
+      document.getElementById('inputKakaoKey').value = state.config.kakaoJsKey || '';
+      document.getElementById('inputFirebaseUrl').value = state.config.firebaseDbUrl || '';
+      document.getElementById('inputCctvProxy').value = state.config.cctvProxyUrl || '';
+      document.getElementById('settingsModal').classList.remove('hidden');
+    });
+    document.getElementById('closeSettingsBtn').addEventListener('click', () => document.getElementById('settingsModal').classList.add('hidden'));
+    document.getElementById('settingsForm').addEventListener('submit', e => {
+      e.preventDefault();
+      state.config = {
+        inviteCode: document.getElementById('inputInviteCode').value.trim() || 'FAM-2026',
+        kakaoJsKey: document.getElementById('inputKakaoKey').value.trim(),
+        firebaseDbUrl: document.getElementById('inputFirebaseUrl').value.trim().replace(/\/+$/, ''),
+        cctvProxyUrl: document.getElementById('inputCctvProxy').value.trim().replace(/\/+$/, '')
+      };
+      safeSet(STORAGE_CFG, state.config);
+      document.getElementById('settingsModal').classList.add('hidden');
+      showToast('연결 설정을 저장했어요.');
+      tryInitKakaoMap();
+      if (state.config.firebaseDbUrl) {
+        pullFamilyFromFirebase();
+        clearInterval(state.pollTimer);
+        state.pollTimer = setInterval(pullFamilyFromFirebase, 15000);
+      }
+      renderAll();
+    });
+    document.getElementById('resetSettingsBtn').addEventListener('click', () => {
+      state.config = { ...DEFAULT_CONFIG };
+      safeSet(STORAGE_CFG, state.config);
+      document.getElementById('inputInviteCode').value = state.config.inviteCode;
+      document.getElementById('inputKakaoKey').value = state.config.kakaoJsKey;
+      document.getElementById('inputFirebaseUrl').value = state.config.firebaseDbUrl;
+      document.getElementById('inputCctvProxy').value = state.config.cctvProxyUrl;
+      showToast('기본 설정으로 초기화했어요.');
+      switchMapMode('leaflet');
+      renderAll();
+    });
+
+    ['cctvModal', 'profileModal', 'settingsModal'].forEach(id => {
+      document.getElementById(id).addEventListener('click', e => {
+        if (e.target.id === id) {
+          if (id === 'cctvModal') stopStream();
+          document.getElementById(id).classList.add('hidden');
+        }
+      });
+    });
+
+    // Boot
+    initLeaflet();
+    renderAll();
+    if (state.config.kakaoJsKey) tryInitKakaoMap();
+    if (state.config.firebaseDbUrl) {
+      pullFamilyFromFirebase();
+      state.pollTimer = setInterval(pullFamilyFromFirebase, 15000);
+    }
+  </script>
+</body>
+</html>
