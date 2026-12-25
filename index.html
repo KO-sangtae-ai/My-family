@@ -130,9 +130,9 @@
         <div class="flex items-center gap-2">
           <span class="text-xs text-slate-500 font-medium">반경</span>
           <div class="inline-flex rounded-lg bg-slate-100 p-0.5" id="radiusGroup">
-            <button data-radius="500" type="button" class="radius-btn px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600">500m</button>
-            <button data-radius="1500" type="button" class="radius-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-blue-700 shadow-sm">1.5km</button>
             <button data-radius="3000" type="button" class="radius-btn px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600">3km</button>
+            <button data-radius="10000" type="button" class="radius-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-blue-700 shadow-sm">10km</button>
+            <button data-radius="999999" type="button" class="radius-btn px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600">전체</button>
           </div>
         </div>
       </div>
@@ -356,10 +356,10 @@
      * 가족들은 별도 설정 없이 링크만 열어 바로 쓸 수 있습니다.
      */
     const DEFAULT_CONFIG = {
-      inviteCode: 'FAM-2026',
-      kakaoJsKey: '',     // 예: 카카오맵 JavaScript 키
-      firebaseDbUrl: '',  // 예: https://your-project-default-rtdb.asia-southeast1.firebasedatabase.app
-      cctvProxyUrl: ''    // 예: https://family-cctv.yourname.workers.dev
+      inviteCode: 'FAM-0726-GANGSEO',
+      kakaoJsKey: 'a5d64ca1b094b1925628472a792cd571',
+      firebaseDbUrl: 'https://myfamily-safety-map-default-rtdb.asia-southeast1.firebasedatabase.app',
+      cctvProxyUrl: 'https://family-cctv.kstgguy.workers.dev'
     };
 
     const ONE_HOUR_MS = 60 * 60 * 1000;
@@ -447,7 +447,7 @@
       showRoute: true,
       showRoadCctv: true,
       showAlleyCctv: true,
-      radiusMeters: 1500,
+      radiusMeters: 10000,
       cctvFilter: 'all',
       playTimer: null,
       autoShareTimer: null,
@@ -744,8 +744,9 @@
         }));
         const alleyKeep = demo.cctvs.filter(c => c.type === 'alley');
         state.cctvs = [...roadItems, ...alleyKeep];
+        if (roadItems.length > 0) state.radiusMeters = 999999;
         renderAll();
-        showToast(`공공 도로 CCTV ${roadItems.length}곳을 불러왔어요.`);
+        showToast(`공공 도로 CCTV ${roadItems.length}곳을 불러왔어요!`);
       } catch (_) {
         showToast('CCTV 프록시 호출 실패 — Worker URL과 ITS 키를 확인해 주세요.');
       }
@@ -987,7 +988,8 @@
       document.getElementById('nearbyCctvCount').textContent = `${list.length}곳`;
       const container = document.getElementById('nearbyCctvList');
       if (!list.length) {
-        container.innerHTML = `<div class="text-xs text-slate-500 bg-slate-50 rounded-xl p-4 text-center">반경 ${formatDist(state.radiusMeters)} 안에 CCTV가 없어요.</div>`;
+        const rLabel = state.radiusMeters >= 999999 ? '전체' : `반경 ${formatDist(state.radiusMeters)}`;
+        container.innerHTML = `<div class="text-xs text-slate-500 bg-slate-50 rounded-xl p-4 text-center">${rLabel} 범위 안에 조건에 맞는 CCTV가 없어요.</div>`;
         return;
       }
       container.innerHTML = list.map(c => `
@@ -1036,7 +1038,7 @@
       document.getElementById('cctvModalDistance').textContent = formatDist(dist);
       document.getElementById('cctvModalAgency').textContent = cctv.agency;
       document.getElementById('cctvModalNote').textContent = cctv.note;
-      document.getElementById('cctvExternalLink').href = cctv.pageUrl || 'https://www.utic.go.kr/map/map.do';
+      document.getElementById('cctvExternalLink').href = cctv.streamUrl || cctv.pageUrl || 'https://www.utic.go.kr/map/map.do';
 
       const video = document.getElementById('cctvVideo');
       const placeholder = document.getElementById('cctvPlaceholder');
