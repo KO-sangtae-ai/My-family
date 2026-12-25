@@ -107,9 +107,90 @@
   </header>
 
   <!-- Main -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-4 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
-    <!-- Map Column -->
-    <section class="lg:col-span-8 flex flex-col gap-3">
+  <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-4 py-4">
+    <!-- HOME VIEW (초화면) -->
+    <section id="homeView" class="space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button id="goMapBtn" type="button" class="text-left p-5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition flex items-center justify-between gap-3">
+          <div>
+            <p class="text-xs text-blue-100 font-medium mb-1">가족 위치 · 1시간 이동경로</p>
+            <h2 class="text-lg font-bold">지도 보기</h2>
+            <p id="homeMapSummary" class="text-[11px] text-blue-100 mt-1">가족 위치와 이동선을 지도에서 확인해요</p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
+            <i data-lucide="map" class="w-6 h-6"></i>
+          </div>
+        </button>
+
+        <button id="goCctvBtn" type="button" class="text-left p-5 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white shadow-sm transition flex items-center justify-between gap-3">
+          <div>
+            <p class="text-xs text-sky-100 font-medium mb-1">공공 도로 영상 · 방범 위치</p>
+            <h2 class="text-lg font-bold">CCTV 보기</h2>
+            <p id="homeCctvSummary" class="text-[11px] text-sky-100 mt-1">선택 가족 주변 CCTV를 한눈에 확인해요</p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
+            <i data-lucide="cctv" class="w-6 h-6"></i>
+          </div>
+        </button>
+      </div>
+
+      <!-- My Location Sharing -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span id="shareDot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+            <h2 class="text-sm font-bold text-slate-900">내 위치 공유</h2>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button id="gpsOnceBtn" type="button" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white transition">1회 전송</button>
+            <button id="autoShareBtn" type="button" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition">자동 시작</button>
+            <button id="deleteMyLocBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold border border-rose-200 transition" title="내 위치 기록 즉시 삭제">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              내 위치 삭제
+            </button>
+          </div>
+        </div>
+        <p id="shareStatusText" class="text-xs text-slate-500 leading-relaxed">
+          화면을 켜둔 동안 30초마다 내 위치가 가족 지도에 공유되고, 1시간이 지난 좌표는 자동으로 지워져요.
+        </p>
+      </div>
+
+      <!-- Quick Family List on Home -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <i data-lucide="users" class="w-4 h-4 text-blue-600"></i>
+            <h2 class="text-sm font-bold text-slate-900">가족 구성원</h2>
+            <span id="familyCountBadge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600">0 / 10명</span>
+          </div>
+          <div class="flex items-center gap-1">
+            <button id="openAdminBtn" type="button" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 transition">
+              <i data-lucide="lock" class="w-3 h-3"></i>
+              관리
+            </button>
+            <button id="openProfileBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+              <i data-lucide="user-cog" class="w-3.5 h-3.5"></i>
+              내 이름
+            </button>
+          </div>
+        </div>
+        <div id="familyList" class="space-y-2 max-h-64 overflow-y-auto scrollbar-thin pr-1"></div>
+      </div>
+    </section>
+
+    <!-- MAP VIEW (지도 보기) -->
+    <section id="mapView" class="hidden space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <button id="backHomeFromMapBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 text-xs font-bold border border-slate-200 shadow-sm transition">
+          <i data-lucide="home" class="w-4 h-4"></i>
+          초화면으로
+        </button>
+        <button id="switchToCctvBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-bold border border-sky-200 transition">
+          <i data-lucide="cctv" class="w-4 h-4"></i>
+          CCTV 목록 보기
+        </button>
+      </div>
+
       <!-- Layer & Radius Strip -->
       <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-1.5">
@@ -178,64 +259,47 @@
       </div>
     </section>
 
-    <!-- Right Column -->
-    <aside class="lg:col-span-4 flex flex-col gap-4">
-      <!-- My Location Sharing -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2.5">
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2">
-            <span id="shareDot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
-            <h2 class="text-sm font-bold text-slate-900">내 위치 공유</h2>
-          </div>
-          <div class="flex gap-1.5">
-            <button id="gpsOnceBtn" type="button" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white transition">1회 전송</button>
-            <button id="autoShareBtn" type="button" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition">자동 시작</button>
-          </div>
-        </div>
-        <p id="shareStatusText" class="text-xs text-slate-500 leading-relaxed">
-          화면을 켜둔 동안 30초마다 내 위치가 가족 지도에 공유되고, 1시간이 지난 좌표는 자동으로 지워져요.
-        </p>
-        <div class="flex items-center gap-2 pt-1">
-          <button id="fetchCctvBtn" type="button" class="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-semibold border border-sky-200 transition">
-            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-            선택 가족 주변 공공 CCTV 불러오기
-          </button>
-        </div>
+    <!-- CCTV VIEW (CCTV 보기) -->
+    <section id="cctvView" class="hidden space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <button id="backHomeFromCctvBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 text-xs font-bold border border-slate-200 shadow-sm transition">
+          <i data-lucide="home" class="w-4 h-4"></i>
+          초화면으로
+        </button>
+        <button id="switchToMapBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold border border-blue-200 transition">
+          <i data-lucide="map" class="w-4 h-4"></i>
+          지도 보기
+        </button>
       </div>
 
-      <!-- Family List -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-        <div class="flex items-center justify-between mb-3">
-          <div class="flex items-center gap-2">
-            <i data-lucide="users" class="w-4 h-4 text-blue-600"></i>
-            <h2 class="text-sm font-bold text-slate-900">가족 구성원</h2>
-            <span id="familyCountBadge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600">0 / 10명</span>
-          </div>
-          <button id="openProfileBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
-            <i data-lucide="user-cog" class="w-3.5 h-3.5"></i>
-            내 이름
-          </button>
-        </div>
-        <div id="familyList" class="space-y-2 max-h-60 overflow-y-auto scrollbar-thin pr-1"></div>
-      </div>
-
-      <!-- Nearby CCTV List -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex-1 flex flex-col">
-        <div class="flex items-center justify-between mb-2">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2">
             <i data-lucide="cctv" class="w-4 h-4 text-sky-600"></i>
-            <h2 class="text-sm font-bold text-slate-900">주변 CCTV</h2>
+            <h2 class="text-sm font-bold text-slate-900">주변 CCTV 목록</h2>
+            <span id="nearbyCctvCount" class="text-xs font-semibold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-full">0곳</span>
           </div>
-          <span id="nearbyCctvCount" class="text-xs font-semibold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-full">0곳</span>
+          <button id="fetchCctvBtn" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold transition">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            실시간 공공 CCTV 불러오기
+          </button>
         </div>
-        <div class="flex gap-1.5 mb-3">
-          <button data-cctv-filter="all" type="button" class="cctv-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-white">전체</button>
-          <button data-cctv-filter="road" type="button" class="cctv-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600">도로(영상)</button>
-          <button data-cctv-filter="alley" type="button" class="cctv-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600">방범(위치)</button>
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex gap-1.5">
+            <button data-cctv-filter="all" type="button" class="cctv-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-white">전체</button>
+            <button data-cctv-filter="road" type="button" class="cctv-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600">도로(영상)</button>
+            <button data-cctv-filter="alley" type="button" class="cctv-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600">방범(위치)</button>
+          </div>
+          <div class="flex items-center gap-1.5 text-[11px] text-slate-500">
+            <span>기준:</span>
+            <strong id="cctvRefMemberLabel" class="text-slate-700">-</strong>
+          </div>
         </div>
-        <div id="nearbyCctvList" class="space-y-2 max-h-72 overflow-y-auto scrollbar-thin pr-1"></div>
+
+        <div id="nearbyCctvList" class="space-y-2 max-h-[60vh] overflow-y-auto scrollbar-thin pr-1"></div>
       </div>
-    </aside>
+    </section>
   </main>
 
   <!-- CCTV Modal -->
@@ -347,6 +411,80 @@
     </div>
   </div>
 
+  <!-- First-Visit Consent & Room Code Gate Modal -->
+  <div id="consentModal" class="hidden fixed inset-0 z-[55] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 bg-blue-600 text-white">
+        <div class="flex items-center gap-2 mb-1">
+          <i data-lucide="shield-check" class="w-5 h-5"></i>
+          <h3 class="text-base font-bold">우리 가족 안심지도 입장</h3>
+        </div>
+        <p class="text-xs text-blue-100">가족 초대코드 확인 및 위치 공유 동의가 필요해요.</p>
+      </div>
+      <form id="consentForm" class="p-5 space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">가족 초대코드</label>
+          <input id="gateInviteCode" type="text" required placeholder="가족에게 전달받은 초대코드 입력" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">내 호칭/이름</label>
+            <input id="gateName" type="text" maxlength="16" required placeholder="예: 아빠, 엄마" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">기기</label>
+            <select id="gateDevice" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="Android">안드로이드</option>
+              <option value="iOS">아이폰 (iOS)</option>
+            </select>
+          </div>
+        </div>
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-[11px] text-slate-600 leading-relaxed space-y-1">
+          <p>• 내 위치는 <strong>같은 초대코드를 입력한 가족</strong>에게만 표시돼요.</p>
+          <p>• 이동경로는 <strong>최근 1시간</strong>만 유지되며 이전 좌표는 자동 삭제돼요.</p>
+          <p>• 언제든 <strong>공유 중지 / 내 위치 삭제</strong> 버튼으로 철회할 수 있어요.</p>
+        </div>
+        <label class="flex items-start gap-2 cursor-pointer select-none pt-1">
+          <input id="gateAgree" type="checkbox" required class="mt-0.5 accent-blue-600 w-4 h-4 rounded" />
+          <span class="text-xs font-semibold text-slate-800">위 내용을 이해했으며, 가족 간 위치 공유에 동의합니다.</span>
+        </label>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold transition">
+          동의하고 지도 입장하기
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Admin Management Modal -->
+  <div id="adminModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full max-h-[85vh] overflow-y-auto shadow-2xl border border-slate-200">
+      <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between sticky top-0 bg-white">
+        <div class="flex items-center gap-2">
+          <i data-lucide="shield" class="w-4 h-4 text-amber-600"></i>
+          <h3 class="text-sm font-bold text-slate-900">방장(관리자) 가족 관리</h3>
+        </div>
+        <button id="closeAdminBtn" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="adminLockedView" class="p-4 space-y-3">
+        <p class="text-xs text-slate-600">가족 내보내기(중복 기기 정리) 및 방 관리를 위해 관리자 PIN을 입력해 주세요.</p>
+        <form id="adminPinForm" class="flex gap-2">
+          <input id="inputAdminPin" type="password" inputmode="numeric" maxlength="12" placeholder="관리자 PIN" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          <button type="submit" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition">잠금 해제</button>
+        </form>
+      </div>
+      <div id="adminUnlockedView" class="hidden p-4 space-y-3 text-xs">
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-amber-900 flex items-center justify-between">
+          <span>현재 방: <strong id="adminRoomLabel">-</strong></span>
+          <button id="lockAdminBtn" type="button" class="text-[11px] font-bold underline">다시 잠그기</button>
+        </div>
+        <div id="adminMemberList" class="space-y-2"></div>
+        <p class="text-[11px] text-slate-500 pt-1">삭제하면 해당 기기의 현재 위치와 1시간 경로가 Firebase 방에서 즉시 제거돼요.</p>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast -->
   <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-full bg-slate-900 text-white text-xs font-semibold shadow-lg"></div>
 
@@ -356,7 +494,8 @@
      * 가족들은 별도 설정 없이 링크만 열어 바로 쓸 수 있습니다.
      */
     const DEFAULT_CONFIG = {
-      inviteCode: 'FAM-0726-GANGSEO',
+      inviteCode: '',     // 보안상 비워둠: 입장 화면에서 가족끼리 아는 초대코드 입력
+      adminPin: '202600', // 방장(관리자) PIN — 배포 전 원하는 번호로 변경하세요
       kakaoJsKey: 'a5d64ca1b094b1925628472a792cd571',
       firebaseDbUrl: 'https://myfamily-safety-map-default-rtdb.asia-southeast1.firebasedatabase.app',
       cctvProxyUrl: 'https://family-cctv.kstgguy.workers.dev'
@@ -366,6 +505,7 @@
     const COLORS = ['#2563eb', '#db2777', '#059669', '#d97706', '#7c3aed', '#0891b2', '#dc2626', '#4f46e5', '#65a30d', '#ea580c'];
     const STORAGE_CFG = 'family_map_v2_cfg';
     const STORAGE_ME = 'family_map_v2_me';
+    const STORAGE_CONSENT = 'family_map_v2_consent';
 
     const DEMO_CENTER = { lat: 37.549170, lng: 126.913610 };
 
@@ -389,7 +529,7 @@
     function loadConfig() {
       const saved = safeGet(STORAGE_CFG, {});
       return {
-        inviteCode: saved.inviteCode || DEFAULT_CONFIG.inviteCode,
+        inviteCode: (saved.inviteCode !== undefined ? saved.inviteCode : DEFAULT_CONFIG.inviteCode).trim(),
         kakaoJsKey: saved.kakaoJsKey || DEFAULT_CONFIG.kakaoJsKey,
         firebaseDbUrl: (saved.firebaseDbUrl || DEFAULT_CONFIG.firebaseDbUrl).replace(/\/+$/, ''),
         cctvProxyUrl: (saved.cctvProxyUrl || DEFAULT_CONFIG.cctvProxyUrl).replace(/\/+$/, '')
@@ -453,7 +593,9 @@
       autoShareTimer: null,
       pollTimer: null,
       hlsInstance: null,
-      currentModalCctv: null
+      currentModalCctv: null,
+      adminUnlocked: false,
+      consented: Boolean(safeGet(STORAGE_CONSENT, false))
     };
 
     // Map instances
@@ -601,7 +743,7 @@
     }
 
     async function pullFamilyFromFirebase() {
-      if (!state.config.firebaseDbUrl) return;
+      if (!state.config.firebaseDbUrl || !state.config.inviteCode) return;
       try {
         const res = await fetch(firebaseRoomUrl(), { cache: 'no-store' });
         if (!res.ok) throw new Error('Firebase read error');
@@ -662,8 +804,9 @@
       centerOn(lat, lng, 15);
       renderAll();
 
-      if (!state.config.firebaseDbUrl) {
-        showToast('내 GPS를 지도에 반영했어요. (Firebase 미연결 상태)');
+      if (!state.config.firebaseDbUrl || !state.config.inviteCode) {
+        showToast('먼저 가족 초대코드를 입력해 주세요.');
+        openConsentModal();
         return;
       }
 
@@ -753,8 +896,40 @@
     }
 
     // --- Render ---
+    function switchView(view) {
+      ['homeView', 'mapView', 'cctvView'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('hidden', id !== view);
+      });
+      if (view === 'mapView') {
+        setTimeout(() => {
+          if (state.mapMode === 'kakao' && kakaoMap) {
+            kakaoMap.relayout();
+            const selPos = getPos(getSelectedMember());
+            kakaoMap.setCenter(new window.kakao.maps.LatLng(selPos.lat, selPos.lng));
+          } else if (leafletMap) {
+            leafletMap.invalidateSize();
+          }
+          renderMapLayers();
+        }, 120);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderHomeSummaries() {
+      const sel = getSelectedMember();
+      const mapSum = document.getElementById('homeMapSummary');
+      const cctvSum = document.getElementById('homeCctvSummary');
+      const refLbl = document.getElementById('cctvRefMemberLabel');
+      if (mapSum) mapSum.textContent = sel ? `현재 기준: ${sel.name} · 총 ${state.members.length}명` : '가족 위치와 이동선을 지도에서 확인해요';
+      if (cctvSum) cctvSum.textContent = `현재 ${state.cctvs.length}곳 준비됨 · 눌러서 조회`;
+      if (refLbl) refLbl.textContent = sel ? sel.name : '-';
+    }
+
     function renderAll() {
       renderHeader();
+      renderHomeSummaries();
       renderTimelineHeader();
       updateToggleStyles();
       renderMapLayers();
@@ -764,7 +939,7 @@
     }
 
     function renderHeader() {
-      document.getElementById('inviteCodeBadge').textContent = state.config.inviteCode || 'FAM-2026';
+      document.getElementById('inviteCodeBadge').textContent = state.config.inviteCode || '코드 입력';
       const badge = document.getElementById('statusBadge');
       const live = Boolean(state.config.firebaseDbUrl || state.config.cctvProxyUrl || state.config.kakaoJsKey);
       if (live) {
@@ -1211,11 +1386,143 @@
       });
     });
 
+    function openConsentModal() {
+      document.getElementById('gateInviteCode').value = state.config.inviteCode || '';
+      document.getElementById('gateName').value = state.me.name === '나' ? '' : state.me.name;
+      document.getElementById('gateDevice').value = state.me.device || detectDevice();
+      document.getElementById('gateAgree').checked = state.consented;
+      document.getElementById('consentModal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    async function deleteMemberFromFirebase(memberId, label) {
+      if (state.autoShareTimer && memberId === state.me.id) {
+        clearInterval(state.autoShareTimer);
+        state.autoShareTimer = null;
+        const btn = document.getElementById('autoShareBtn');
+        const dot = document.getElementById('shareDot');
+        btn.textContent = '자동 시작';
+        btn.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-400';
+      }
+      state.members = state.members.filter(m => m.id !== memberId);
+      if (state.members.length && !state.members.some(m => m.id === state.selectedMemberId)) {
+        state.selectedMemberId = state.members[0].id;
+      }
+      if (state.config.firebaseDbUrl && state.config.inviteCode) {
+        try {
+          await fetch(firebaseRoomUrl('/' + encodeURIComponent(memberId)), { method: 'DELETE' });
+        } catch (_) {}
+      }
+      renderAll();
+      renderAdminList();
+      showToast(`${label} 기록을 삭제했어요.`);
+    }
+
+    function renderAdminList() {
+      const locked = document.getElementById('adminLockedView');
+      const unlocked = document.getElementById('adminUnlockedView');
+      if (!state.adminUnlocked) {
+        locked.classList.remove('hidden');
+        unlocked.classList.add('hidden');
+        return;
+      }
+      locked.classList.add('hidden');
+      unlocked.classList.remove('hidden');
+      document.getElementById('adminRoomLabel').textContent = state.config.inviteCode || '(미입력)';
+      const box = document.getElementById('adminMemberList');
+      if (!state.members.length) {
+        box.innerHTML = '<div class="text-slate-500 text-center py-3">현재 방에 등록된 가족이 없어요.</div>';
+        return;
+      }
+      box.innerHTML = state.members.map(m => `
+        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50">
+          <div class="min-w-0">
+            <p class="font-bold text-slate-900 truncate">${m.name}</p>
+            <p class="text-[11px] text-slate-500">${m.device || ''} · ${formatRelTime(m.updatedAt || (m.history && m.history[m.history.length - 1]?.ts))}</p>
+          </div>
+          <button type="button" data-kick-id="${m.id}" data-kick-name="${m.name}" class="kick-btn px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold shrink-0">내보내기</button>
+        </div>
+      `).join('');
+      box.querySelectorAll('.kick-btn').forEach(btn => {
+        btn.addEventListener('click', () => deleteMemberFromFirebase(btn.dataset.kickId, btn.dataset.kickName));
+      });
+    }
+
+    // Consent & Entry Gate Form
+    document.getElementById('consentForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const code = document.getElementById('gateInviteCode').value.trim();
+      const name = document.getElementById('gateName').value.trim();
+      const device = document.getElementById('gateDevice').value;
+      if (!code || !name || !document.getElementById('gateAgree').checked) return;
+      state.config.inviteCode = code;
+      state.me.name = name;
+      state.me.device = device;
+      state.consented = true;
+      safeSet(STORAGE_CFG, state.config);
+      safeSet(STORAGE_ME, state.me);
+      safeSet(STORAGE_CONSENT, true);
+      document.getElementById('consentModal').classList.add('hidden');
+      showToast(`${name}님, 가족 방에 입장했어요!`);
+      if (state.config.firebaseDbUrl) {
+        pullFamilyFromFirebase();
+        clearInterval(state.pollTimer);
+        state.pollTimer = setInterval(pullFamilyFromFirebase, 15000);
+      }
+      renderAll();
+    });
+
+    // Delete My Location Immediately
+    document.getElementById('deleteMyLocBtn').addEventListener('click', () => {
+      deleteMemberFromFirebase(state.me.id, '내 위치');
+    });
+
+    // Admin Modal Controls
+    document.getElementById('openAdminBtn').addEventListener('click', () => {
+      renderAdminList();
+      document.getElementById('adminModal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    });
+    document.getElementById('closeAdminBtn').addEventListener('click', () => {
+      document.getElementById('adminModal').classList.add('hidden');
+    });
+    document.getElementById('adminPinForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const input = document.getElementById('inputAdminPin').value.trim();
+      if (input === String(DEFAULT_CONFIG.adminPin)) {
+        state.adminUnlocked = true;
+        document.getElementById('inputAdminPin').value = '';
+        renderAdminList();
+        showToast('관리자 모드가 열렸어요.');
+      } else {
+        showToast('관리자 PIN이 일치하지 않아요.');
+      }
+    });
+    document.getElementById('lockAdminBtn').addEventListener('click', () => {
+      state.adminUnlocked = false;
+      renderAdminList();
+      showToast('관리자 모드를 잠갔어요.');
+    });
+    document.getElementById('adminModal').addEventListener('click', e => {
+      if (e.target.id === 'adminModal') document.getElementById('adminModal').classList.add('hidden');
+    });
+
+    // View navigation buttons
+    document.getElementById('goMapBtn').addEventListener('click', () => switchView('mapView'));
+    document.getElementById('goCctvBtn').addEventListener('click', () => switchView('cctvView'));
+    document.getElementById('backHomeFromMapBtn').addEventListener('click', () => switchView('homeView'));
+    document.getElementById('backHomeFromCctvBtn').addEventListener('click', () => switchView('homeView'));
+    document.getElementById('switchToCctvBtn').addEventListener('click', () => switchView('cctvView'));
+    document.getElementById('switchToMapBtn').addEventListener('click', () => switchView('mapView'));
+
     // Boot
     initLeaflet();
     renderAll();
     if (state.config.kakaoJsKey) tryInitKakaoMap();
-    if (state.config.firebaseDbUrl) {
+    if (!state.consented || !state.config.inviteCode) {
+      openConsentModal();
+    } else if (state.config.firebaseDbUrl) {
       pullFamilyFromFirebase();
       state.pollTimer = setInterval(pullFamilyFromFirebase, 15000);
     }
