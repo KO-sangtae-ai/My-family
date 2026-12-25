@@ -440,7 +440,8 @@
           </div>
         </div>
         <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-[11px] text-slate-600 leading-relaxed space-y-1">
-          <p>• 내 위치는 <strong>같은 초대코드를 입력한 가족</strong>에게만 표시돼요.</p>
+          <p>• 동의하고 입장하면 <strong>현재 위치가 1회 자동 전송</strong>되어 가족 지도에 표시돼요.</p>
+          <p>• 내 위치는 <strong>같은 초대코드를 입력한 가족</strong>에게만 보여요.</p>
           <p>• 이동경로는 <strong>최근 1시간</strong>만 유지되며 이전 좌표는 자동 삭제돼요.</p>
           <p>• 언제든 <strong>공유 중지 / 내 위치 삭제</strong> 버튼으로 철회할 수 있어요.</p>
         </div>
@@ -449,7 +450,7 @@
           <span class="text-xs font-semibold text-slate-800">위 내용을 이해했으며, 가족 간 위치 공유에 동의합니다.</span>
         </label>
         <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold transition">
-          동의하고 지도 입장하기
+          동의하고 내 위치 1회 전송 후 입장
         </button>
       </form>
     </div>
@@ -564,10 +565,6 @@
           { id: 'd3', name: '첫째 (체험)', device: 'Android', color: COLORS[2], updatedAt: now, history: mkHist([[37.54917,126.91361,'합정역'],[37.55120,126.91710,'서교동'],[37.55350,126.92010,'동교동'],[37.55520,126.92200,'홍대입구'],[37.55610,126.92310,'홍대입구역'],[37.55667,126.92361,'홍대입구역']]) }
         ],
         cctvs: [
-          { id: 'cr1', type: 'road', name: '[체험] 합정역 교차로 교통 CCTV', lat: 37.54940, lng: 126.91320, agency: 'ITS / TOPIS 연동 예정', streamUrl: '', pageUrl: 'https://www.utic.go.kr/map/map.do', note: '설정에서 Cloudflare Workers 주소를 연결하면 실시간 영상이 재생돼요.' },
-          { id: 'cr2', type: 'road', name: '[체험] 홍대입구역 사거리 교통 CCTV', lat: 37.55695, lng: 126.92410, agency: '서울시 TOPIS 연동 예정', streamUrl: '', pageUrl: 'https://m.topis.seoul.go.kr/', note: '공식 지도에서 실시간 영상을 바로 확인할 수 있어요.' },
-          { id: 'cr3', type: 'road', name: '[체험] 공덕오거리 교통 CCTV', lat: 37.54340, lng: 126.95150, agency: 'ITS 연동 예정', streamUrl: '', pageUrl: 'https://www.utic.go.kr/map/map.do', note: '도로 교통 흐름 확인용 공공 CCTV예요.' },
-          { id: 'cr4', type: 'road', name: '[체험] 망원역 사거리 교통 CCTV', lat: 37.55640, lng: 126.90950, agency: '서울시 TOPIS 연동 예정', streamUrl: '', pageUrl: 'https://m.topis.seoul.go.kr/', note: '실시간 영상은 프록시 연결 또는 공식 지도 버튼으로 확인하세요.' },
           { id: 'ca1', type: 'alley', name: '[위치] 합정동 골목 방범 CCTV', lat: 37.54820, lng: 126.91510, agency: '지자체 통합관제센터', streamUrl: '', pageUrl: 'https://www.data.go.kr/', note: '개인정보보호법 제25조에 따라 생활방범 CCTV 실시간 영상은 비공개예요. 위치만 표시해요.' },
           { id: 'ca2', type: 'alley', name: '[위치] 동교동 주택가 방범 CCTV', lat: 37.55530, lng: 126.92210, agency: '지자체 통합관제센터', streamUrl: '', pageUrl: 'https://www.data.go.kr/', note: '실시간 영상 비공개 구역(위치 정보만 제공).' },
           { id: 'ca3', type: 'alley', name: '[위치] 망원동 골목길 방범 CCTV', lat: 37.55490, lng: 126.90890, agency: '지자체 통합관제센터', streamUrl: '', pageUrl: 'https://www.data.go.kr/', note: '실시간 영상 비공개 구역(위치 정보만 제공).' }
@@ -923,7 +920,10 @@
       const cctvSum = document.getElementById('homeCctvSummary');
       const refLbl = document.getElementById('cctvRefMemberLabel');
       if (mapSum) mapSum.textContent = sel ? `현재 기준: ${sel.name} · 총 ${state.members.length}명` : '가족 위치와 이동선을 지도에서 확인해요';
-      if (cctvSum) cctvSum.textContent = `현재 ${state.cctvs.length}곳 준비됨 · 눌러서 조회`;
+      if (cctvSum) {
+        const roadCount = state.cctvs.filter(c => c.type === 'road').length;
+        cctvSum.textContent = roadCount > 0 ? `실시간 도로 CCTV ${roadCount}곳 불러옴` : '눌러서 주변 실시간 공공 CCTV 조회';
+      }
       if (refLbl) refLbl.textContent = sel ? sel.name : '-';
     }
 
@@ -1249,7 +1249,7 @@
       } else if (isRoad) {
         badge.className = 'inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 mb-1';
         badge.textContent = '공공 도로 CCTV · 연결 대기';
-        liveLabel.textContent = '체험 화면';
+        liveLabel.textContent = '연결 대기';
         liveDot.className = 'w-2 h-2 rounded-full bg-amber-400';
         placeholder.classList.remove('hidden');
         placeholderText.textContent = '설정에서 Cloudflare Workers CCTV 주소를 입력한 뒤 [주변 공공 CCTV 불러오기]를 누르면 실시간 영상이 재생돼요.';
@@ -1464,13 +1464,14 @@
       safeSet(STORAGE_ME, state.me);
       safeSet(STORAGE_CONSENT, true);
       document.getElementById('consentModal').classList.add('hidden');
-      showToast(`${name}님, 가족 방에 입장했어요!`);
+      showToast(`${name}님, 동의가 완료되어 현재 위치를 1회 전송합니다.`);
       if (state.config.firebaseDbUrl) {
         pullFamilyFromFirebase();
         clearInterval(state.pollTimer);
         state.pollTimer = setInterval(pullFamilyFromFirebase, 15000);
       }
       renderAll();
+      sendGpsOnce();
     });
 
     // Delete My Location Immediately
@@ -1510,10 +1511,20 @@
 
     // View navigation buttons
     document.getElementById('goMapBtn').addEventListener('click', () => switchView('mapView'));
-    document.getElementById('goCctvBtn').addEventListener('click', () => switchView('cctvView'));
+    document.getElementById('goCctvBtn').addEventListener('click', () => {
+      switchView('cctvView');
+      if (state.config.cctvProxyUrl && !state.cctvs.some(c => c.type === 'road')) {
+        fetchRealCctvsAroundSelected();
+      }
+    });
     document.getElementById('backHomeFromMapBtn').addEventListener('click', () => switchView('homeView'));
     document.getElementById('backHomeFromCctvBtn').addEventListener('click', () => switchView('homeView'));
-    document.getElementById('switchToCctvBtn').addEventListener('click', () => switchView('cctvView'));
+    document.getElementById('switchToCctvBtn').addEventListener('click', () => {
+      switchView('cctvView');
+      if (state.config.cctvProxyUrl && !state.cctvs.some(c => c.type === 'road')) {
+        fetchRealCctvsAroundSelected();
+      }
+    });
     document.getElementById('switchToMapBtn').addEventListener('click', () => switchView('mapView'));
 
     // Boot
