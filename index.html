@@ -210,11 +210,25 @@
 
         <div class="flex items-center gap-2">
           <span class="text-xs text-slate-500 font-medium">반경</span>
-          <div class="inline-flex rounded-lg bg-slate-100 p-0.5" id="radiusGroup">
-            <button data-radius="3000" type="button" class="radius-btn px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600">3km</button>
-            <button data-radius="10000" type="button" class="radius-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-blue-700 shadow-sm">10km</button>
-            <button data-radius="999999" type="button" class="radius-btn px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600">전체</button>
+          <div class="inline-flex flex-wrap rounded-lg bg-slate-100 p-0.5" id="radiusGroup">
+            <button data-radius="1000" type="button" class="radius-btn px-2 py-1 rounded-md text-xs font-semibold text-slate-600">1km</button>
+            <button data-radius="3000" type="button" class="radius-btn px-2 py-1 rounded-md text-xs font-semibold text-slate-600">3km</button>
+            <button data-radius="5000" type="button" class="radius-btn px-2 py-1 rounded-md text-xs font-semibold text-slate-600">5km</button>
+            <button data-radius="10000" type="button" class="radius-btn px-2 py-1 rounded-md text-xs font-semibold bg-white text-blue-700 shadow-sm">10km</button>
+            <button data-radius="30000" type="button" class="radius-btn px-2 py-1 rounded-md text-xs font-semibold text-slate-600">30km</button>
           </div>
+        </div>
+      </div>
+
+      <!-- Tap-anywhere query bar -->
+      <div class="bg-violet-50 border border-violet-200 rounded-2xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-1.5 text-violet-900 min-w-0">
+          <i data-lucide="crosshair" class="w-4 h-4 shrink-0 text-violet-600"></i>
+          <span id="queryPointLabel" class="truncate">지도의 원하는 지역을 터치하면 그 위치의 CCTV를 조회할 수 있어요.</span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="queryHereBtn" type="button" class="hidden px-2.5 py-1 rounded-lg bg-violet-600 hover:bg-violet-700 text-white font-semibold transition">이 지역 CCTV 조회</button>
+          <button id="clearQueryPointBtn" type="button" class="hidden px-2.5 py-1 rounded-lg bg-white hover:bg-violet-100 text-violet-700 border border-violet-300 font-semibold transition">가족 기준으로</button>
         </div>
       </div>
 
@@ -291,10 +305,20 @@
             <button data-cctv-filter="road" type="button" class="cctv-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600">도로(영상)</button>
             <button data-cctv-filter="alley" type="button" class="cctv-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600">방범(위치)</button>
           </div>
-          <div class="flex items-center gap-1.5 text-[11px] text-slate-500">
-            <span>기준:</span>
-            <strong id="cctvRefMemberLabel" class="text-slate-700">-</strong>
+          <div class="flex flex-wrap rounded-lg bg-slate-100 p-0.5">
+            <button data-radius="1000" type="button" class="radius-btn px-2 py-1 rounded-md text-xs font-semibold text-slate-600">1km</button>
+            <button data-radius="3000" type="button" class="radius-btn px-2 py-1 rounded-md text-xs font-semibold text-slate-600">3km</button>
+            <button data-radius="5000" type="button" class="radius-btn px-2 py-1 rounded-md text-xs font-semibold text-slate-600">5km</button>
+            <button data-radius="10000" type="button" class="radius-btn px-2 py-1 rounded-md text-xs font-semibold bg-white text-blue-700 shadow-sm">10km</button>
+            <button data-radius="30000" type="button" class="radius-btn px-2 py-1 rounded-md text-xs font-semibold text-slate-600">30km</button>
           </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 bg-slate-50 rounded-xl px-3 py-2 border border-slate-200">
+          <span>조회 기준: <strong id="cctvRefMemberLabel" class="text-slate-900">-</strong></span>
+          <a href="https://www.utic.go.kr/map/map.do" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 font-bold text-blue-700 hover:underline">
+            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            경찰청 UTIC 도심 CCTV 지도 열기
+          </a>
         </div>
 
         <div id="nearbyCctvList" class="space-y-2 max-h-[60vh] overflow-y-auto scrollbar-thin pr-1"></div>
@@ -591,6 +615,7 @@
       pollTimer: null,
       hlsInstance: null,
       currentModalCctv: null,
+      customQueryPoint: null, // { lat, lng }
       adminUnlocked: false,
       consented: Boolean(safeGet(STORAGE_CONSENT, false))
     };
@@ -616,6 +641,7 @@
         cctv: L.layerGroup().addTo(leafletMap),
         radius: L.layerGroup().addTo(leafletMap)
       };
+      leafletMap.on('click', (e) => setQueryPoint(e.latlng.lat, e.latlng.lng));
     }
 
     function clearKakaoObjects() {
@@ -650,6 +676,10 @@
             kakaoMap = new window.kakao.maps.Map(container, {
               center: new window.kakao.maps.LatLng(selPos.lat, selPos.lng),
               level: 5
+            });
+            window.kakao.maps.event.addListener(kakaoMap, 'click', (mouseEvent) => {
+              const ll = mouseEvent.latLng;
+              setQueryPoint(ll.getLat(), ll.getLng());
             });
             switchMapMode('kakao');
             renderMapLayers();
@@ -722,6 +752,15 @@
       if (!member || !member.history || !member.history.length) return DEMO_CENTER;
       const idx = Math.max(0, Math.min(member.history.length - 1, step));
       return member.history[idx];
+    }
+
+    function getReferencePoint() {
+      if (state.customQueryPoint) {
+        return { lat: state.customQueryPoint.lat, lng: state.customQueryPoint.lng, label: `지도 선택 위치 (${state.customQueryPoint.lat.toFixed(4)}, ${state.customQueryPoint.lng.toFixed(4)})`, isCustom: true };
+      }
+      const sel = getSelectedMember();
+      const p = getPos(sel);
+      return { lat: p.lat, lng: p.lng, label: sel ? sel.name : '기본 위치', isCustom: false };
     }
 
     function centerOn(lat, lng, zoomLeaflet = 14) {
@@ -863,9 +902,9 @@
         showToast('설정에서 Cloudflare Workers CCTV 주소를 먼저 입력해 주세요.');
         return;
       }
-      const selPos = getPos(getSelectedMember());
+      const ref = getReferencePoint();
       const radiusKm = (state.radiusMeters / 1000).toFixed(1);
-      const url = `${state.config.cctvProxyUrl}?lat=${selPos.lat}&lng=${selPos.lng}&radiusKm=${radiusKm}`;
+      const url = `${state.config.cctvProxyUrl}?lat=${ref.lat}&lng=${ref.lng}&radiusKm=${radiusKm}`;
       try {
         showToast('주변 공공 도로 CCTV를 불러오는 중...');
         const res = await fetch(url);
@@ -884,9 +923,9 @@
         }));
         const alleyKeep = demo.cctvs.filter(c => c.type === 'alley');
         state.cctvs = [...roadItems, ...alleyKeep];
-        if (roadItems.length > 0) state.radiusMeters = 999999;
         renderAll();
-        showToast(`공공 도로 CCTV ${roadItems.length}곳을 불러왔어요!`);
+        const inRange = roadItems.filter(c => haversineMeters(ref.lat, ref.lng, c.lat, c.lng) <= state.radiusMeters).length;
+        showToast(`${ref.label} 반경 ${formatDist(state.radiusMeters)} 내 CCTV ${inRange}곳 (전체 ${roadItems.length}곳 조회됨)`);
       } catch (_) {
         showToast('CCTV 프록시 호출 실패 — Worker URL과 ITS 키를 확인해 주세요.');
       }
@@ -924,7 +963,7 @@
         const roadCount = state.cctvs.filter(c => c.type === 'road').length;
         cctvSum.textContent = roadCount > 0 ? `실시간 도로 CCTV ${roadCount}곳 불러옴` : '눌러서 주변 실시간 공공 CCTV 조회';
       }
-      if (refLbl) refLbl.textContent = sel ? sel.name : '-';
+      if (refLbl) refLbl.textContent = `${getReferencePoint().label} · 반경 ${formatDist(state.radiusMeters)}`;
     }
 
     function renderAll() {
@@ -991,10 +1030,24 @@
       if (!sel) return;
       const selPos = getPos(sel);
 
+      const refPt = getReferencePoint();
       if (state.mapMode === 'kakao' && kakaoMap) {
         clearKakaoObjects();
+        if (refPt.isCustom) {
+          const pin = document.createElement('div');
+          pin.className = 'family-pin selected';
+          pin.style.background = '#7c3aed';
+          pin.textContent = '★';
+          const qov = new window.kakao.maps.CustomOverlay({
+            position: new window.kakao.maps.LatLng(refPt.lat, refPt.lng),
+            content: pin,
+            yAnchor: 0.5
+          });
+          qov.setMap(kakaoMap);
+          kakaoOverlays.push(qov);
+        }
         const circle = new window.kakao.maps.Circle({
-          center: new window.kakao.maps.LatLng(selPos.lat, selPos.lng),
+          center: new window.kakao.maps.LatLng(refPt.lat, refPt.lng),
           radius: state.radiusMeters,
           strokeWeight: 2,
           strokeColor: '#2563eb',
@@ -1061,9 +1114,18 @@
       lLayers.cctv.clearLayers();
       lLayers.radius.clearLayers();
 
-      L.circle([selPos.lat, selPos.lng], {
+      if (refPt.isCustom) {
+        const qIcon = L.divIcon({
+          className: '',
+          html: '<div class="family-pin selected" style="background:#7c3aed">★</div>',
+          iconSize: [38, 38],
+          iconAnchor: [19, 19]
+        });
+        L.marker([refPt.lat, refPt.lng], { icon: qIcon }).addTo(lLayers.radius);
+      }
+      L.circle([refPt.lat, refPt.lng], {
         radius: state.radiusMeters,
-        color: '#2563eb',
+        color: refPt.isCustom ? '#7c3aed' : '#2563eb',
         weight: 1.5,
         dashArray: '6 6',
         fillColor: '#3b82f6',
@@ -1151,9 +1213,8 @@
     }
 
     function renderNearbyCctvList() {
-      const sel = getSelectedMember();
-      if (!sel) return;
-      const selPos = getPos(sel);
+      const ref = getReferencePoint();
+      const selPos = ref;
       const list = state.cctvs
         .map(c => ({ ...c, dist: haversineMeters(selPos.lat, selPos.lng, c.lat, c.lng) }))
         .filter(c => c.dist <= state.radiusMeters)
@@ -1205,7 +1266,7 @@
     function openCctvModal(cctv) {
       state.currentModalCctv = cctv;
       stopStream();
-      const selPos = getPos(getSelectedMember());
+      const selPos = getReferencePoint();
       const dist = haversineMeters(selPos.lat, selPos.lng, cctv.lat, cctv.lng);
       const isRoad = cctv.type === 'road';
 
@@ -1286,7 +1347,13 @@
     document.getElementById('toggleRouteBtn').addEventListener('click', () => { state.showRoute = !state.showRoute; renderAll(); });
     document.getElementById('toggleRoadCctvBtn').addEventListener('click', () => { state.showRoadCctv = !state.showRoadCctv; renderAll(); });
     document.getElementById('toggleAlleyCctvBtn').addEventListener('click', () => { state.showAlleyCctv = !state.showAlleyCctv; renderAll(); });
-    document.querySelectorAll('.radius-btn').forEach(b => b.addEventListener('click', () => { state.radiusMeters = Number(b.dataset.radius); renderAll(); }));
+    document.querySelectorAll('.radius-btn').forEach(b => b.addEventListener('click', () => {
+      state.radiusMeters = Number(b.dataset.radius);
+      if (state.customQueryPoint) {
+        document.getElementById('queryPointLabel').textContent = `선택 위치: ${state.customQueryPoint.lat.toFixed(4)}, ${state.customQueryPoint.lng.toFixed(4)} (반경 ${formatDist(state.radiusMeters)})`;
+      }
+      renderAll();
+    }));
     document.querySelectorAll('.cctv-filter-btn').forEach(b => b.addEventListener('click', () => { state.cctvFilter = b.dataset.cctvFilter; renderAll(); }));
     document.getElementById('timelineSlider').addEventListener('input', e => { state.timelineStep = Number(e.target.value); renderAll(); });
     document.getElementById('playTimelineBtn').addEventListener('click', () => {
@@ -1507,6 +1574,27 @@
     });
     document.getElementById('adminModal').addEventListener('click', e => {
       if (e.target.id === 'adminModal') document.getElementById('adminModal').classList.add('hidden');
+    });
+
+    function setQueryPoint(lat, lng) {
+      state.customQueryPoint = { lat, lng };
+      document.getElementById('queryPointLabel').textContent = `선택 위치: ${lat.toFixed(4)}, ${lng.toFixed(4)} (반경 ${formatDist(state.radiusMeters)})`;
+      document.getElementById('queryHereBtn').classList.remove('hidden');
+      document.getElementById('clearQueryPointBtn').classList.remove('hidden');
+      renderAll();
+      showToast('선택 지역이 표시됐어요. [이 지역 CCTV 조회]를 눌러보세요!');
+    }
+
+    document.getElementById('queryHereBtn').addEventListener('click', () => {
+      fetchRealCctvsAroundSelected();
+    });
+    document.getElementById('clearQueryPointBtn').addEventListener('click', () => {
+      state.customQueryPoint = null;
+      document.getElementById('queryPointLabel').textContent = '지도의 원하는 지역을 터치하면 그 위치의 CCTV를 조회할 수 있어요.';
+      document.getElementById('queryHereBtn').classList.add('hidden');
+      document.getElementById('clearQueryPointBtn').classList.add('hidden');
+      renderAll();
+      showToast('가족 위치 기준으로 되돌렸어요.');
     });
 
     // View navigation buttons
